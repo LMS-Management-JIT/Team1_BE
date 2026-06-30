@@ -16,7 +16,7 @@ public class Course {
     @DocumentId
     private String id;
 
-    @PropertyName("courseName")
+    @PropertyName("course_name")
     private String courseName;
 
     @PropertyName("description")
@@ -25,15 +25,15 @@ public class Course {
     @PropertyName("deleted")
     private boolean deleted;
 
-    @PropertyName("createdAt")
+    @PropertyName("created_at")
     private LocalDateTime createdAt;
 
-    @PropertyName("updatedAt")
+    @PropertyName("updated_at")
     private LocalDateTime updatedAt;
 
-    @PropertyName("createdBy")
+    @PropertyName("created_by")
     private String createdBy;
 
-    @PropertyName("updatedBy")
+    @PropertyName("updated_by")
     private String updatedBy;
 }
