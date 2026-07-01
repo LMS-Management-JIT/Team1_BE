@@ -16,10 +16,10 @@ public class DocumentEntity {
     @DocumentId
     private String id;
 
-    @PropertyName("module_id")
+    @PropertyName("moduleId")
     private String moduleId;
 
-    @PropertyName("document_name")
+    @PropertyName("documentName")
     private String documentName;
 
     @PropertyName("type")
