@@ -1,13 +1,12 @@
 package com.lms.backend.entity;
 
+import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.annotation.DocumentId;
 import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
-import lombok.Builder;
-import lombok.AllArgsConstructor;
 
 @Builder
 @Data
@@ -18,6 +17,9 @@ public class TopicEntity {
     @DocumentId
     private String id;
 
+    @PropertyName("module_id")
+    private String moduleId;
+
     @PropertyName("topic_name")
     private String topicName;
 
@@ -25,10 +27,10 @@ public class TopicEntity {
     private boolean deleted;
 
     @PropertyName("create_date")
-    private LocalDateTime createdAt;
+    private Timestamp createdAt;
 
     @PropertyName("update_date")
-    private LocalDateTime updatedAt;
+    private Timestamp updatedAt;
 
     @PropertyName("created_by")
     private String createdBy;
