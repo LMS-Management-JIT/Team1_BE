@@ -21,17 +21,28 @@ public class DocumentMapper {
 
     public DocumentEntity toEntity(DocumentSnapshot document) {
 
-        if (document == null || !document.exists()) {
+        if (document == null) {
+            return null;
+        }
+        
+        if (!document.exists()) {
+            System.err.println("Document does not exist: " + document.getId());
             return null;
         }
 
-        DocumentEntity entity = document.toObject(DocumentEntity.class);
-
-        if (entity != null) {
+        try {
+            DocumentEntity entity = document.toObject(DocumentEntity.class);
+            if (entity == null) {
+                System.err.println("Failed to deserialize document " + document.getId() + ". Data: " + document.getData());
+                return null;
+            }
             entity.setId(document.getId());
+            return entity;
+        } catch (Exception e) {
+            System.err.println("Error deserializing document " + document.getId() + ": " + e.getMessage());
+            e.printStackTrace();
+            return null;
         }
-
-        return entity;
     }
 
     public DocumentResponse toResponse(DocumentEntity entity) {

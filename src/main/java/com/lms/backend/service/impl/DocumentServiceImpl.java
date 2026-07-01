@@ -57,10 +57,14 @@ public class DocumentServiceImpl implements IDocumentService {
                         .get()
                         .get();
 
+        if (!snapshot.exists()) {
+            throw new NoSuchElementException("Document not found with ID: " + documentId);
+        }
+
         DocumentEntity entity = documentMapper.toEntity(snapshot);
 
         if (entity == null) {
-            throw new NoSuchElementException("Document not found: " + documentId);
+            throw new IllegalStateException("Failed to deserialize document: " + documentId);
         }
 
         return documentMapper.toResponse(entity);

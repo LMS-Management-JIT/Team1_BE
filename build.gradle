@@ -32,8 +32,8 @@ dependencies {
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
 
     // Lombok - compileOnly + annotationProcessor (provides compile-time only behaviour)
-    compileOnly 'org.projectlombok:lombok:1.18.28'
-    annotationProcessor 'org.projectlombok:lombok:1.18.28'
+    compileOnly 'org.projectlombok:lombok:1.18.34'
+    annotationProcessor 'org.projectlombok:lombok:1.18.34'
 
     // Validation and Actuator
     implementation 'org.springframework.boot:spring-boot-starter-validation'
