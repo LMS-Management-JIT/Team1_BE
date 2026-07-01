@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
+@Builder
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
