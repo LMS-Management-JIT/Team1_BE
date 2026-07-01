@@ -37,5 +37,4 @@ public class TopicEntity {
 
     @PropertyName("update_by")
     private String updatedBy;
-
 }
