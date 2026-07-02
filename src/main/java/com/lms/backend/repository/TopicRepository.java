@@ -2,13 +2,14 @@ package com.lms.backend.repository;
 
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.Firestore;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@RequiredArgsConstructor
 public class TopicRepository {
-    @Autowired
-    private Firestore firestore;
+
+    private final Firestore firestore;
 
     public CollectionReference getTopicCollection() {
         return firestore.collection("topics");
