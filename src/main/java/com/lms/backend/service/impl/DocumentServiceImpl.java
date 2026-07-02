@@ -41,10 +41,9 @@ public class DocumentServiceImpl implements IDocumentService {
 
         document.setId(docRef.getId());
 
-        return documentRepository.getFirestore().runTransaction(transaction -> {
-            transaction.set(docRef, document);
-            return "Created document with ID: " + docRef.getId();
-        }).get();
+        docRef.set(document).get();
+
+        return "Created document with ID: " + docRef.getId();
     }
 
     @Override
