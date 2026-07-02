@@ -8,6 +8,9 @@ import com.lms.backend.repository.LessonRepository;
 import com.lms.backend.service.ILessonService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.NoSuchElementException;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -37,7 +40,7 @@ public class LessonServiceImpl implements ILessonService {
         LessonEntity lesson = lessonRepository.findById(lessonId);
 
         if (lesson == null) {
-            throw new RuntimeException("Lesson not found");
+            throw new NoSuchElementException("Lesson not found");
         }
 
         return lessonMapper.toResponse(lesson);
@@ -58,7 +61,7 @@ public class LessonServiceImpl implements ILessonService {
         LessonEntity lesson = lessonRepository.findById(lessonId);
 
         if (lesson == null) {
-            throw new RuntimeException("Lesson not found");
+            throw new NoSuchElementException("Lesson not found");
         }
 
         lessonMapper.updateEntity(lesson, request);
@@ -71,6 +74,12 @@ public class LessonServiceImpl implements ILessonService {
 
     @Override
     public void deleteLesson(String lessonId) {
+
+        LessonEntity lesson = lessonRepository.findById(lessonId);
+
+        if (lesson == null) {
+            throw new NoSuchElementException("Lesson not found");
+        }
 
         lessonRepository.deleteById(lessonId);
     }

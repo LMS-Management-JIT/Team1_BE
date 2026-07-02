@@ -6,7 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import com.google.cloud.firestore.annotation.Exclude;
+
 import java.time.LocalDateTime;
+
 import lombok.Builder;
 
 @Builder
@@ -17,6 +19,9 @@ public class LessonEntity {
 
     @DocumentId
     private String id;
+
+    @PropertyName("topic_id")
+    private String topicId;
 
     @PropertyName("lesson_name")
     private String lessonName;
