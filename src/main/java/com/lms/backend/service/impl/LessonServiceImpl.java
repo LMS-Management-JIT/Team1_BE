@@ -5,7 +5,7 @@ import com.lms.backend.dto.response.LessonResponse;
 import com.lms.backend.entity.LessonEntity;
 import com.lms.backend.mapper.LessonMapper;
 import com.lms.backend.repository.LessonRepository;
-import com.lms.backend.service.LessonService;
+import com.lms.backend.service.ILessonService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class LessonServiceImpl implements LessonService {
+public class LessonServiceImpl implements ILessonService {
 
     private final LessonRepository lessonRepository;
     private final LessonMapper lessonMapper;

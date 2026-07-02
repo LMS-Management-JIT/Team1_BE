@@ -2,7 +2,7 @@ package com.lms.backend.controller;
 
 import com.lms.backend.dto.request.LessonRequest;
 import com.lms.backend.dto.response.LessonResponse;
-import com.lms.backend.service.LessonService;
+import com.lms.backend.service.ILessonService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,27 +14,21 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/lessons")
 @RequiredArgsConstructor
+//@CrossOrigin(origins = "*")
 public class LessonController {
 
-    private final LessonService lessonService;
+    private final ILessonService lessonService;
 
     @PostMapping
     public ResponseEntity<LessonResponse> createLesson(
             @Valid @RequestBody LessonRequest request) {
-
         LessonResponse response = lessonService.createLesson(request);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
     public ResponseEntity<List<LessonResponse>> getAllLessons() {
-
-        return ResponseEntity.ok(
-                lessonService.getAllLessons()
-        );
+        return ResponseEntity.ok(lessonService.getAllLessons());
     }
 
     @GetMapping("/{lessonId}")
@@ -61,7 +55,6 @@ public class LessonController {
             @PathVariable String lessonId) {
 
         lessonService.deleteLesson(lessonId);
-
         return ResponseEntity.ok("Lesson deleted successfully.");
     }
 }
