@@ -14,7 +14,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/lessons")
 @RequiredArgsConstructor
-@Validated
 //@CrossOrigin(origins = "*")
 public class LessonController {
 
