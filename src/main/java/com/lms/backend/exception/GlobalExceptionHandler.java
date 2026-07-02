@@ -6,6 +6,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.ExecutionException;
 
@@ -15,7 +17,6 @@ public class GlobalExceptionHandler {
     // 404 Not Found
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<String> handleNotFound(NoSuchElementException ex) {
-
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ex.getMessage());
     }
@@ -23,21 +24,22 @@ public class GlobalExceptionHandler {
     // 400 Bad Request
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handleBadRequest(IllegalArgumentException ex) {
-
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ex.getMessage());
     }
 
     // Validation Error
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<String> handleValidation(MethodArgumentNotValidException ex) {
+    public ResponseEntity<Map<String, String>> handleValidation(
+            MethodArgumentNotValidException ex) {
 
-        String message = ex.getBindingResult()
-                .getFieldError()
-                .getDefaultMessage();
+        Map<String, String> errors = new HashMap<>();
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(message);
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error ->
+                        errors.put(error.getField(), error.getDefaultMessage()));
+
+        return ResponseEntity.badRequest().body(errors);
     }
 
     // Firestore Error
@@ -52,7 +54,8 @@ public class GlobalExceptionHandler {
 
     // Interrupted
     @ExceptionHandler(InterruptedException.class)
-    public ResponseEntity<String> handleInterruptedException(InterruptedException ex) {
+    public ResponseEntity<String> handleInterruptedException(
+            InterruptedException ex) {
 
         Thread.currentThread().interrupt();
 

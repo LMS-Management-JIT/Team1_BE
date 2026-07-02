@@ -5,7 +5,7 @@ import com.lms.backend.dto.response.LessonResponse;
 
 import java.util.List;
 
-public interface LessonService {
+public interface ILessonService {
 
     LessonResponse createLesson(LessonRequest request);
 
