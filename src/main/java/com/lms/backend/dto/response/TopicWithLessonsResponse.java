@@ -1,12 +1,20 @@
 package com.lms.backend.dto.response;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
-import java.time.LocalDateTime;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class TopicWithLessonsResponse {
+
     private String id;
     private String topicName;
-    private List<LessonResponse> lessons; // Danh sách bài học xổ ra khi click vào Topic
+    private List<LessonSummaryResponse> lessons;
+
 }
