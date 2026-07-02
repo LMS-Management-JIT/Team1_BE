@@ -93,4 +93,5 @@ public class CourseModuleEntity {
             this.updateDate = null;
         }
     }
+
 }

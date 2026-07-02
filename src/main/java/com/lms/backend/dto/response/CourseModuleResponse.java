@@ -20,4 +20,5 @@ public class CourseModuleResponse {
     private String updatedBy;
     private LocalDateTime createDate;
     private LocalDateTime updateDate;
+
 }

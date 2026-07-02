@@ -48,4 +48,5 @@ public class CourseModuleController {
         courseModuleService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
 }

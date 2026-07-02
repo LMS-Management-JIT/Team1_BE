@@ -10,5 +10,6 @@ public interface ICourseModuleService {
     CourseModuleResponse getById(String id);
     List<CourseModuleResponse> getAll();
     CourseModuleResponse update(String id, CourseModuleRequest request);
+
     void delete(String id);
 }

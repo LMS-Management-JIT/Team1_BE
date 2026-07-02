@@ -20,4 +20,5 @@ public class CourseModuleRequest {
     private Boolean deleted;
     private String createdBy;
     private String updatedBy;
+
 }

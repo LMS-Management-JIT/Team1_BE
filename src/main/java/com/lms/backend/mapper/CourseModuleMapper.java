@@ -41,4 +41,5 @@ public class CourseModuleMapper {
         }
         entity.setUpdatedBy(request.getUpdatedBy());
     }
+
 }
