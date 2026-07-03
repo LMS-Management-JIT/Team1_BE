@@ -7,6 +7,7 @@ import com.lms.backend.mapper.ModuleMapper;
 import com.lms.backend.repository.ModuleRepository;
 import com.lms.backend.service.IModuleService;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows; // Import SneakyThrows
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,7 +24,6 @@ public class ModuleServiceImpl implements IModuleService {
     private final ModuleRepository moduleRepository;
     private final ModuleMapper moduleMapper;
 
-    // Helper lấy email người đang đăng nhập (như trong ClassServiceImpl)
     private String getCurrentUserEmail() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof UserDetails userDetails) {
@@ -31,16 +31,18 @@ public class ModuleServiceImpl implements IModuleService {
         } else if (authentication != null && authentication.getPrincipal() instanceof String principalName && !"anonymousUser".equals(principalName)) {
             return principalName;
         }
-        return "system"; // Mặc định nếu test không có auth
+        return "system";
     }
 
     @Override
-    public long countModules() throws Exception {
+    @SneakyThrows // Thay thế cho try-catch lỗi 500 của Firebase
+    public long countModules() {
         return moduleRepository.countActive();
     }
 
     @Override
-    public String createModule(ModuleRequest request) throws Exception {
+    @SneakyThrows
+    public String createModule(ModuleRequest request) {
         String currentUser = request.getRequestedBy() != null ? request.getRequestedBy() : getCurrentUserEmail();
 
         ModuleEntity entity = moduleMapper.toEntity(request);
@@ -53,24 +55,29 @@ public class ModuleServiceImpl implements IModuleService {
     }
 
     @Override
-    public List<ModuleResponse> getAllModules() throws Exception {
+    @SneakyThrows
+    public List<ModuleResponse> getAllModules() {
         List<ModuleEntity> entities = moduleRepository.findAllActive();
         return entities.stream().map(moduleMapper::toResponse).collect(Collectors.toList());
     }
 
     @Override
-    public ModuleResponse getModuleById(String id) throws Exception {
+    @SneakyThrows
+    public ModuleResponse getModuleById(String id) {
         ModuleEntity entity = moduleRepository.findById(id);
         if (entity == null || entity.isDeleted()) {
+            // Ném ngoại lệ, GlobalExceptionHandler sẽ tự động bắt và trả về JSON mã 404
             throw new IllegalArgumentException("Không tìm thấy Module hoặc Module đã bị xóa!");
         }
         return moduleMapper.toResponse(entity);
     }
 
     @Override
-    public String updateModule(String id, ModuleRequest request) throws Exception {
+    @SneakyThrows
+    public String updateModule(String id, ModuleRequest request) {
         ModuleEntity existingEntity = moduleRepository.findById(id);
         if (existingEntity == null || existingEntity.isDeleted()) {
+            // Ném ngoại lệ ra cho Advice xử lý
             throw new IllegalArgumentException("Không tìm thấy Module để cập nhật!");
         }
 
@@ -84,9 +91,11 @@ public class ModuleServiceImpl implements IModuleService {
     }
 
     @Override
-    public String deleteModule(String id, String deletedBy) throws Exception {
+    @SneakyThrows
+    public String deleteModule(String id, String deletedBy) {
         ModuleEntity existingEntity = moduleRepository.findById(id);
         if (existingEntity == null) {
+            // Ném ngoại lệ ra cho Advice xử lý
             throw new IllegalArgumentException("Không tìm thấy Module để xóa!");
         }
 

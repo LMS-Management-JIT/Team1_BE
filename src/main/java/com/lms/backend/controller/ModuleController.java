@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,33 +20,28 @@ public class ModuleController {
     private final IModuleService moduleService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> createModule(@Valid @RequestBody ModuleRequest request) throws Exception {
+    public ResponseEntity<String> createModule(@Valid @RequestBody ModuleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body("Tạo thành công Module với ID: " + moduleService.createModule(request));
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-    public ResponseEntity<List<ModuleResponse>> getAllModules() throws Exception {
+    public ResponseEntity<List<ModuleResponse>> getAllModules() {
         return ResponseEntity.ok(moduleService.getAllModules());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
-    public ResponseEntity<ModuleResponse> getModuleById(@PathVariable String id) throws Exception {
+    public ResponseEntity<ModuleResponse> getModuleById(@PathVariable String id) {
         return ResponseEntity.ok(moduleService.getModuleById(id));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
-    public ResponseEntity<String> updateModule(@PathVariable String id, @Valid @RequestBody ModuleRequest request) throws Exception {
+    public ResponseEntity<String> updateModule(@PathVariable String id, @Valid @RequestBody ModuleRequest request) {
         return ResponseEntity.ok(moduleService.updateModule(id, request));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> deleteModule(@PathVariable String id, @RequestParam(required = false) String deletedBy) throws Exception {
+    public ResponseEntity<String> deleteModule(@PathVariable String id, @RequestParam(required = false) String deletedBy) {
         return ResponseEntity.ok(moduleService.deleteModule(id, deletedBy));
     }
 }
