@@ -7,9 +7,10 @@ import com.lms.backend.dto.response.DashboardTeacherResponse;
 import java.util.List;
 
 public interface IDashboardService {
-    List<DashboardCourseResponse> getStudentCourses(String studentId) throws Exception;
 
-    List<DashboardCourseProgressResponse> getStudentCourseProgress(String studentId) throws Exception;
+    List<DashboardCourseResponse> getStudentCourses(String studentId);
 
-    List<DashboardTeacherResponse> getStudentTeachers(String studentId) throws Exception;
+    List<DashboardCourseProgressResponse> getStudentCourseProgress(String studentId);
+
+    List<DashboardTeacherResponse> getStudentTeachers(String studentId);
 }

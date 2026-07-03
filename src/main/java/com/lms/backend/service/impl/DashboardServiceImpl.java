@@ -12,13 +12,7 @@ import com.lms.backend.service.IDashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -29,74 +23,88 @@ public class DashboardServiceImpl implements IDashboardService {
     private final DashboardMapper dashboardMapper;
 
     @Override
-    public List<DashboardCourseResponse> getStudentCourses(String studentId) throws Exception {
-        validateStudent(studentId);
+    public List<DashboardCourseResponse> getStudentCourses(String studentId) {
+        try {
+            validateStudent(studentId);
 
-        List<CourseEntity> courses = getActiveCoursesOfStudent(studentId);
-        List<DashboardCourseResponse> responses = new ArrayList<>();
-
-        for (CourseEntity course : courses) {
-            responses.add(dashboardMapper.toCourseResponse(course));
+            List<DashboardCourseResponse> responses = new ArrayList<>();
+            for (CourseEntity course : getActiveCoursesOfStudent(studentId)) {
+                responses.add(dashboardMapper.toCourseResponse(course));
+            }
+            return responses;
+        } catch (IllegalArgumentException | NoSuchElementException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi hệ thống khi lấy khóa học của học viên", e);
         }
-        return responses;
     }
 
     @Override
-    public List<DashboardCourseProgressResponse> getStudentCourseProgress(String studentId) throws Exception {
-        validateStudent(studentId);
+    public List<DashboardCourseProgressResponse> getStudentCourseProgress(String studentId) {
+        try {
+            validateStudent(studentId);
 
-        List<CourseEntity> courses = getActiveCoursesOfStudent(studentId);
-        List<DashboardCourseProgressResponse> responses = new ArrayList<>();
-
-        for (CourseEntity course : courses) {
-            CourseProgressStat stat = calculateCourseProgress(studentId, course.getId());
-            responses.add(dashboardMapper.toCourseProgressResponse(
-                    course,
-                    stat.progress(),
-                    stat.totalLessons(),
-                    stat.completedLessons()
-            ));
+            List<DashboardCourseProgressResponse> responses = new ArrayList<>();
+            for (CourseEntity course : getActiveCoursesOfStudent(studentId)) {
+                CourseProgressStat stat = calculateCourseProgress(studentId, course.getId());
+                responses.add(dashboardMapper.toCourseProgressResponse(
+                        course,
+                        stat.progress(),
+                        stat.totalLessons(),
+                        stat.completedLessons()
+                ));
+            }
+            return responses;
+        } catch (IllegalArgumentException | NoSuchElementException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi hệ thống khi lấy tiến độ khóa học", e);
         }
-        return responses;
     }
 
     @Override
-    public List<DashboardTeacherResponse> getStudentTeachers(String studentId) throws Exception {
-        validateStudent(studentId);
+    public List<DashboardTeacherResponse> getStudentTeachers(String studentId) {
+        try {
+            validateStudent(studentId);
 
-        List<String> classIds = dashboardRepository.findClassIdsByStudentId(studentId);
-        Set<String> teacherIds = new LinkedHashSet<>();
+            List<String> classIds = dashboardRepository.findClassIdsByStudentId(studentId);
+            Set<String> teacherIds = new LinkedHashSet<>();
 
-        for (String classId : classIds) {
-            DocumentSnapshot classDoc = dashboardRepository.findClassById(classId);
-            if (isDeletedOrNotExist(classDoc)) {
-                continue;
-            }
-            teacherIds.addAll(dashboardRepository.findTeacherIdsByClassId(classId));
-        }
-
-        List<DashboardTeacherResponse> responses = new ArrayList<>();
-        for (String teacherId : teacherIds) {
-            DocumentSnapshot teacherDoc = dashboardRepository.findTeacherById(teacherId);
-            if (isDeletedOrNotExist(teacherDoc)) {
-                continue;
+            for (String classId : classIds) {
+                DocumentSnapshot classDoc = dashboardRepository.findClassById(classId);
+                if (isDeletedOrNotExist(classDoc)) {
+                    continue;
+                }
+                teacherIds.addAll(dashboardRepository.findTeacherIdsByClassId(classId));
             }
 
-            DocumentSnapshot profileDoc = null;
-            String profileId = teacherDoc.getString("profile_id");
-            if (profileId != null && !profileId.isBlank()) {
-                profileDoc = dashboardRepository.findProfileById(profileId);
-                if (isDeletedOrNotExist(profileDoc)) {
-                    profileDoc = null;
+            List<DashboardTeacherResponse> responses = new ArrayList<>();
+            for (String teacherId : teacherIds) {
+                DocumentSnapshot teacherDoc = dashboardRepository.findTeacherById(teacherId);
+                if (isDeletedOrNotExist(teacherDoc)) {
+                    continue;
+                }
+
+                DocumentSnapshot profileDoc = null;
+                String profileId = teacherDoc.getString("profile_id");
+                if (profileId != null && !profileId.isBlank()) {
+                    profileDoc = dashboardRepository.findProfileById(profileId);
+                    if (isDeletedOrNotExist(profileDoc)) {
+                        profileDoc = null;
+                    }
+                }
+
+                DashboardTeacherResponse response = dashboardMapper.toTeacherResponse(teacherDoc, profileDoc);
+                if (response != null) {
+                    responses.add(response);
                 }
             }
-
-            DashboardTeacherResponse response = dashboardMapper.toTeacherResponse(teacherDoc, profileDoc);
-            if (response != null) {
-                responses.add(response);
-            }
+            return responses;
+        } catch (IllegalArgumentException | NoSuchElementException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi hệ thống khi lấy danh sách giảng viên", e);
         }
-        return responses;
     }
 
     private void validateStudent(String studentId) throws Exception {
@@ -134,9 +142,7 @@ public class DashboardServiceImpl implements IDashboardService {
                 continue;
             }
 
-            CourseEntity course = courseRepository.findById(courseId)
-                    .orElse(null);
-
+            CourseEntity course = courseRepository.findById(courseId).orElse(null);
             if (course == null || course.isDeleted()) {
                 continue;
             }
