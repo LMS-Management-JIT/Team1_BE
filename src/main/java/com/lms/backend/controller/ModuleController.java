@@ -13,7 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/modules")
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
 public class ModuleController {
 
