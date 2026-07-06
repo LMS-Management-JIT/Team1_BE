@@ -14,7 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/topic-lessons")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:5173")
 public class TopicLessonController {
 
     private final ITopicLessonService topicLessonService;
