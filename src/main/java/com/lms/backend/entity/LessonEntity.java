@@ -19,10 +19,7 @@ public class LessonEntity {
 
     @DocumentId
     private String id;
-
-    @PropertyName("topic_id")
-    private String topicId;
-
+    
     @PropertyName("lesson_name")
     private String lessonName;
 
