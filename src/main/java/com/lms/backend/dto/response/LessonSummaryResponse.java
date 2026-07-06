@@ -13,7 +13,14 @@ import lombok.NoArgsConstructor;
 public class LessonSummaryResponse {
 
     private String id;
+
     private String lessonName;
+
     private LessonType type;
 
+    private Integer lessonOrder;
+
+    private Integer duration;
+
+    private Boolean published;
 }
