@@ -1,6 +1,7 @@
 package com.lms.backend.repository;
 
 import com.google.api.core.ApiFuture;
+import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ExecutionException;
 
 @Repository
 public class CourseRepository {
@@ -40,9 +43,32 @@ public class CourseRepository {
         List<CourseEntity> courses = new ArrayList<>();
 
         for (QueryDocumentSnapshot document : documents) {
-            courses.add(document.toObject(CourseEntity.class));
+            CourseEntity course = document.toObject(CourseEntity.class);
+            if (course != null) {
+                course.setId(document.getId());
+                courses.add(course);
+            }
         }
 
         return courses;
+    }
+
+
+    public Optional<CourseEntity> findById(String id) throws ExecutionException, InterruptedException {
+        DocumentSnapshot snapshot = firestore.collection(COLLECTION_NAME)
+                .document(id)
+                .get()
+                .get();
+
+        if (!snapshot.exists()) {
+            return Optional.empty();
+        }
+
+        CourseEntity course = snapshot.toObject(CourseEntity.class);
+        if (course != null) {
+            course.setId(snapshot.getId());
+        }
+
+        return Optional.ofNullable(course);
     }
 }
