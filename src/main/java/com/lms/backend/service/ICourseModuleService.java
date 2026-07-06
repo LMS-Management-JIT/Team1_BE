@@ -6,10 +6,9 @@ import com.lms.backend.dto.response.CourseModuleResponse;
 import java.util.List;
 
 public interface ICourseModuleService {
-    CourseModuleResponse create(CourseModuleRequest request);
+    String create(CourseModuleRequest request);
     CourseModuleResponse getById(String id);
     List<CourseModuleResponse> getAll();
-    CourseModuleResponse update(String id, CourseModuleRequest request);
-
-    void delete(String id);
+    String update(String id, CourseModuleRequest request);
+    String delete(String id, String deletedBy);
 }
