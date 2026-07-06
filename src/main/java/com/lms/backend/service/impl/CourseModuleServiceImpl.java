@@ -7,11 +7,16 @@ import com.lms.backend.mapper.CourseModuleMapper;
 import com.lms.backend.repository.CourseModuleRepository;
 import com.lms.backend.service.ICourseModuleService;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.NoSuchElementException; // Đã đổi sang exception có sẵn của Java
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,48 +25,72 @@ public class CourseModuleServiceImpl implements ICourseModuleService {
     private final CourseModuleRepository repository;
     private final CourseModuleMapper mapper;
 
+    private String getCurrentUserEmail() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof UserDetails userDetails) {
+            return userDetails.getUsername();
+        } else if (authentication != null && authentication.getPrincipal() instanceof String principalName && !"anonymousUser".equals(principalName)) {
+            return principalName;
+        }
+        return "system";
+    }
+
     @Override
-    public CourseModuleResponse create(CourseModuleRequest request) {
-        LocalDateTime now = LocalDateTime.now();
+    @SneakyThrows
+    public String create(CourseModuleRequest request) {
+        String currentUser = request.getCreatedBy() != null ? request.getCreatedBy() : getCurrentUserEmail();
         CourseModuleEntity entity = mapper.toEntity(request);
-        entity.setCreateDate(now);
-        entity.setUpdateDate(now);
 
-        CourseModuleEntity saved = repository.save(entity);
-        return mapper.toResponse(saved);
+        entity.setCreateDate(LocalDateTime.now());
+        entity.setUpdateDate(LocalDateTime.now());
+        entity.setCreatedBy(currentUser);
+        entity.setUpdatedBy(currentUser);
+
+        return repository.save(entity);
     }
 
     @Override
+    @SneakyThrows
     public CourseModuleResponse getById(String id) {
-        return mapper.toResponse(getExistingEntity(id));
+        CourseModuleEntity entity = repository.findById(id)
+                // SỬ DỤNG NoSuchElementException ĐỂ KÍCH HOẠT LỖI 404
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy CourseModule hoặc đã bị xóa!"));
+        return mapper.toResponse(entity);
     }
 
     @Override
+    @SneakyThrows
     public List<CourseModuleResponse> getAll() {
         return repository.findAll().stream()
+                .filter(e -> !Boolean.TRUE.equals(e.getDeleted()))
                 .map(mapper::toResponse)
-                .toList();
+                .collect(Collectors.toList());
     }
 
     @Override
-    public CourseModuleResponse update(String id, CourseModuleRequest request) {
-        CourseModuleEntity entity = getExistingEntity(id);
-        mapper.updateEntity(entity, request);
+    @SneakyThrows
+    public String update(String id, CourseModuleRequest request) {
+        CourseModuleEntity entity = repository.findById(id)
+                // SỬ DỤNG NoSuchElementException ĐỂ KÍCH HOẠT LỖI 404
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy CourseModule để cập nhật!"));
+
+        String currentUser = request.getUpdatedBy() != null ? request.getUpdatedBy() : getCurrentUserEmail();
+
+        mapper.updateEntityFromRequest(request, entity);
         entity.setUpdateDate(LocalDateTime.now());
+        entity.setUpdatedBy(currentUser);
 
-        CourseModuleEntity updated = repository.save(entity);
-        return mapper.toResponse(updated);
+        return repository.update(id, entity);
     }
 
     @Override
-    public void delete(String id) {
-        getExistingEntity(id);
-        repository.deleteById(id);
-    }
+    @SneakyThrows
+    public String delete(String id, String deletedBy) {
+        repository.findById(id)
+                // SỬ DỤNG NoSuchElementException ĐỂ KÍCH HOẠT LỖI 404
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy CourseModule để xóa!"));
 
-    private CourseModuleEntity getExistingEntity(String id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy CourseModule với ID: " + id));
+        String user = deletedBy != null ? deletedBy : getCurrentUserEmail();
+        return repository.softDelete(id, user);
     }
-
 }
