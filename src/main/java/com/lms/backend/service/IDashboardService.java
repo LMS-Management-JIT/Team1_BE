@@ -13,4 +13,6 @@ public interface IDashboardService {
     List<DashboardCourseProgressResponse> getStudentCourseProgress(String studentId);
 
     List<DashboardTeacherResponse> getStudentTeachers(String studentId);
+
+    List<DashboardTeacherResponse> getAllTeachers();
 }

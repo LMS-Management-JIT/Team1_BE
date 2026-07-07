@@ -11,7 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
-
+import com.google.cloud.firestore.QueryDocumentSnapshot;
 @Repository
 @RequiredArgsConstructor
 public class DashboardRepository {
@@ -135,5 +135,12 @@ public class DashboardRepository {
             return null;
         }
         return documents.get(0);
+    }
+    public List<QueryDocumentSnapshot> findAllTeachers() throws ExecutionException, InterruptedException {
+        return firestore.collection("teachers")
+                .whereEqualTo("deleted", false)
+                .get()
+                .get()
+                .getDocuments();
     }
 }

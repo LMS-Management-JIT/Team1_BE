@@ -106,7 +106,36 @@ public class DashboardServiceImpl implements IDashboardService {
             throw new RuntimeException("Lỗi hệ thống khi lấy danh sách giảng viên", e);
         }
     }
+    @Override
+    public List<DashboardTeacherResponse> getAllTeachers() {
+        try {
+            List<DashboardTeacherResponse> responses = new ArrayList<>();
 
+            for (DocumentSnapshot teacherDoc : dashboardRepository.findAllTeachers()) {
+                DocumentSnapshot profileDoc = null;
+
+                String profileId = teacherDoc.getString("profile_id");
+                if (profileId != null && !profileId.isBlank()) {
+                    profileDoc = dashboardRepository.findProfileById(profileId);
+
+                    if (isDeletedOrNotExist(profileDoc)) {
+                        profileDoc = null;
+                    }
+                }
+
+                DashboardTeacherResponse response =
+                        dashboardMapper.toTeacherResponse(teacherDoc, profileDoc);
+
+                if (response != null) {
+                    responses.add(response);
+                }
+            }
+
+            return responses;
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi hệ thống khi lấy danh sách giảng viên", e);
+        }
+    }
     private void validateStudent(String studentId) throws Exception {
         if (studentId == null || studentId.isBlank()) {
             throw new IllegalArgumentException("Student ID không được để trống");
