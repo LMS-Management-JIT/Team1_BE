@@ -46,4 +46,8 @@ public class CourseModuleController {
     public ResponseEntity<String> delete(@PathVariable String id, @RequestParam(required = false) String deletedBy) {
         return ResponseEntity.ok(courseModuleService.delete(id, deletedBy));
     }
+    @GetMapping("/courses/{courseId}/modules")
+    public ResponseEntity<List<com.lms.backend.dto.response.ModuleResponse>> getModulesByCourseId(@PathVariable String courseId) {
+        return ResponseEntity.ok(courseModuleService.getModulesDetailByCourseId(courseId));
+    }
 }
