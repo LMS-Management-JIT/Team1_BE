@@ -26,7 +26,10 @@ public class DashboardController {
     public List<DashboardCourseProgressResponse> getStudentCourseProgress(@PathVariable String studentId) {
         return dashboardService.getStudentCourseProgress(studentId);
     }
-
+    @GetMapping("/teachers")
+    public List<DashboardTeacherResponse> getAllTeachers() {
+        return dashboardService.getAllTeachers();
+    }
     @GetMapping("/students/{studentId}/teachers")
     public List<DashboardTeacherResponse> getStudentTeachers(@PathVariable String studentId) {
         return dashboardService.getStudentTeachers(studentId);
