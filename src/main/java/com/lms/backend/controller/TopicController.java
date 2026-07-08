@@ -20,7 +20,7 @@ public class TopicController {
     private final lTopicService topicService;
 
     @GetMapping("/module/{moduleId}")
-    public ResponseEntity<List<TopicSummaryResponse>> getTopicsByModule(
+    public ResponseEntity<List<TopicWithLessonsResponse>> getTopicsByModule(
             @PathVariable String moduleId)
             throws ExecutionException, InterruptedException {
 

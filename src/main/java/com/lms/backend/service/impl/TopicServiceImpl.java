@@ -5,7 +5,7 @@ import com.google.cloud.firestore.QueryDocumentSnapshot;
 import com.google.cloud.firestore.QuerySnapshot;
 import com.lms.backend.dto.response.LessonSummaryResponse;
 import com.lms.backend.dto.response.TopicSummaryResponse;
-import com.lms.backend.dto.response.TopicWithLessonsResponse;
+import com.lms.backend.dto.response.TopicWithLessonsResponse; // Dùng class này làm Core lồng nhau
 import com.lms.backend.entity.LessonEntity;
 import com.lms.backend.entity.TopicEntity;
 import com.lms.backend.entity.ModuleTopicEntity;
@@ -37,12 +37,12 @@ public class TopicServiceImpl implements lTopicService {
     private final LessonFirestoreMapper lessonFirestoreMapper;
 
     @Override
-    public List<TopicSummaryResponse> getTopicsByModule(String moduleId)
+    public List<TopicWithLessonsResponse> getTopicsByModule(String moduleId)
             throws ExecutionException, InterruptedException {
 
         List<ModuleTopicEntity> relations = moduleTopicRepository.findByModuleId(moduleId);
 
-        List<TopicSummaryResponse> result = new ArrayList<>();
+        List<TopicWithLessonsResponse> result = new ArrayList<>();
 
         for (ModuleTopicEntity relation : relations) {
             if (Boolean.TRUE.equals(relation.getDeleted())) {
@@ -57,9 +57,12 @@ public class TopicServiceImpl implements lTopicService {
             if (topicDoc.exists()) {
                 TopicEntity topicEntity = topicFirestoreMapper.fromDocument(topicDoc);
 
-                // Kiểm tra điều kiện topic đó chưa bị xóa mềm ở bảng gốc
                 if (topicEntity != null && !topicEntity.isDeleted()) {
-                    result.add(topicMapper.toSummaryResponse(topicEntity));
+                    TopicWithLessonsResponse topicWithLessons = topicMapper.toWithLessonsResponse(topicEntity);
+                    List<LessonSummaryResponse> lessons = getLessonsByTopic(relation.getTopicId());
+                    topicWithLessons.setLessons(lessons);
+
+                    result.add(topicWithLessons);
                 }
             }
         }
@@ -76,7 +79,6 @@ public class TopicServiceImpl implements lTopicService {
         List<LessonSummaryResponse> result = new ArrayList<>();
 
         for (TopicLessonEntity relation : relations) {
-            // Bỏ qua nếu mối liên kết trung gian bị xóa mềm
             if (Boolean.TRUE.equals(relation.getDeleted())) {
                 continue;
             }
@@ -89,7 +91,6 @@ public class TopicServiceImpl implements lTopicService {
             if (lessonDoc.exists()) {
                 LessonEntity lessonEntity = lessonFirestoreMapper.fromDocument(lessonDoc);
 
-                // Kiểm tra điều kiện bài học chưa bị xóa mềm ở bảng gốc
                 if (lessonEntity != null && !lessonEntity.isDeleted()) {
                     result.add(topicMapper.toLessonSummaryResponse(lessonEntity));
                 }

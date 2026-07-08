@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutionException;
 
 public interface lTopicService {
 
-    List<TopicSummaryResponse> getTopicsByModule(String moduleId)
+    List<TopicWithLessonsResponse> getTopicsByModule(String moduleId)
             throws ExecutionException, InterruptedException;
 
     List<LessonSummaryResponse> getLessonsByTopic(String topicId)
