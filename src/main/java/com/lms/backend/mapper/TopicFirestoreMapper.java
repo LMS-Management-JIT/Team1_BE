@@ -18,7 +18,6 @@ public class TopicFirestoreMapper {
 
         Map<String, Object> map = new HashMap<>();
 
-        map.put("module_id", topic.getModuleId());
         map.put("topic_name", topic.getTopicName());
         map.put("deleted", topic.isDeleted());
 
@@ -35,7 +34,6 @@ public class TopicFirestoreMapper {
 
         return TopicEntity.builder()
                 .id(doc.getId())
-                .moduleId(doc.getString("module_id"))
                 .topicName(doc.getString("topic_name"))
                 .deleted(Boolean.TRUE.equals(doc.getBoolean("deleted")))
                 .createdBy(doc.getString("created_by"))
