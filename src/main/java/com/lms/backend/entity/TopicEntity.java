@@ -18,9 +18,6 @@ public class TopicEntity {
     @DocumentId
     private String id;
 
-    @PropertyName("module_id")
-    private String moduleId;
-
     @PropertyName("topic_name")
     private String topicName;
 
