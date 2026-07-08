@@ -92,4 +92,28 @@ public class ModuleRepository {
         });
         return future.get();
     }
+    public ModuleEntity findSmartByIdOrCode(String identifier) throws ExecutionException, InterruptedException {
+        if (identifier == null || identifier.isBlank()) return null;
+
+        // 1. ƯU TIÊN 1: Thử tìm chính xác theo Document ID của Firestore (VD: FSvPf9BiCHBe4xjSQN5W)
+        DocumentSnapshot doc = getModuleCollection().document(identifier).get().get();
+        if (doc.exists()) {
+            return moduleMapper.fromDocument(doc);
+        }
+
+        // 2. ƯU TIÊN 2: Nếu không thấy, tự động chuyển sang dò trong cột `module_code` (VD: 03281432-c940-...)
+        QuerySnapshot queryByCode = getModuleCollection()
+                .whereEqualTo("module_code", identifier)
+                .whereEqualTo("deleted", false)
+                .limit(1)
+                .get()
+                .get();
+
+        if (!queryByCode.isEmpty()) {
+            return moduleMapper.fromDocument(queryByCode.getDocuments().get(0));
+        }
+
+        // 3. Nếu vẫn không thấy, trả về null để code bên ngoài tự bỏ qua
+        return null;
+    }
 }
