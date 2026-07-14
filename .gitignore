@@ -35,3 +35,12 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Environment
+.env
+
+# Firebase
+src/main/resources/serviceAccountKey.json
+
+# Local config
+src/main/resources/application.properties
