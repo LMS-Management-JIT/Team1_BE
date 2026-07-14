@@ -183,8 +183,10 @@ public class DashboardServiceImpl implements IDashboardService {
     }
 
     private CourseProgressStat calculateCourseProgress(String studentId, String courseId) throws Exception {
+
         Set<String> lessonIds = new LinkedHashSet<>();
 
+        // Lấy toàn bộ lesson của course
         for (String moduleId : dashboardRepository.findModuleIdsByCourseId(courseId)) {
             for (String topicId : dashboardRepository.findTopicIdsByModuleId(moduleId)) {
                 lessonIds.addAll(dashboardRepository.findLessonIdsByTopicId(topicId));
@@ -195,27 +197,33 @@ public class DashboardServiceImpl implements IDashboardService {
             return new CourseProgressStat(0, 0, 0);
         }
 
-        int totalProgress = 0;
         int completedLessons = 0;
 
         for (String lessonId : lessonIds) {
-            DocumentSnapshot progressDoc = dashboardRepository.findLessonProgress(studentId, lessonId);
+
+            DocumentSnapshot progressDoc =
+                    dashboardRepository.findLessonProgress(studentId, lessonId);
+
             if (progressDoc == null || !progressDoc.exists()) {
                 continue;
             }
 
-            Long progressValue = progressDoc.getLong("progress");
-            int progress = progressValue == null ? 0 : progressValue.intValue();
-            totalProgress += Math.min(progress, 100);
-
             Boolean completed = progressDoc.getBoolean("completed");
-            if (Boolean.TRUE.equals(completed) || progress >= 100) {
+
+            if (Boolean.TRUE.equals(completed)) {
                 completedLessons++;
             }
         }
 
-        int averageProgress = Math.round((float) totalProgress / lessonIds.size());
-        return new CourseProgressStat(averageProgress, lessonIds.size(), completedLessons);
+        int progress = Math.round(
+                completedLessons * 100f / lessonIds.size()
+        );
+
+        return new CourseProgressStat(
+                progress,
+                lessonIds.size(),
+                completedLessons
+        );
     }
 
     private boolean isDeletedOrNotExist(DocumentSnapshot document) {

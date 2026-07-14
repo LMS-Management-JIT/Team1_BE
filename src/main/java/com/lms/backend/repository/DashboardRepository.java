@@ -72,7 +72,7 @@ public class DashboardRepository {
 
     public List<String> findModuleIdsByCourseId(String courseId) throws ExecutionException, InterruptedException {
         List<QueryDocumentSnapshot> documents = firestore.collection("course_modules")
-                .whereEqualTo("courseId", courseId)
+                .whereEqualTo("course_id", courseId)
                 .whereEqualTo("deleted", false)
                 .get()
                 .get()
@@ -80,7 +80,7 @@ public class DashboardRepository {
 
         Set<String> moduleIds = new LinkedHashSet<>();
         for (QueryDocumentSnapshot document : documents) {
-            String moduleId = document.getString("moduleId");
+            String moduleId = document.getString("module_id");
             if (moduleId != null && !moduleId.isBlank()) {
                 moduleIds.add(moduleId);
             }
