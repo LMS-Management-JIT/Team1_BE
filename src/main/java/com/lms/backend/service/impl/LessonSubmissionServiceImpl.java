@@ -11,9 +11,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,10 +26,19 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
     private final LessonSubmissionRepository submissionRepository;
     private final Cloudinary cloudinary;
 
-    private static final long MAX_FILE_SIZE_BYTES = 20L * 1024 * 1024; // giới hạn 20MB / file
+    private static final long MAX_FILE_SIZE_BYTES = 20L * 1024 * 1024; // 20MB / file
+    private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+    private static final Pattern UNSAFE_CHARS = Pattern.compile("[^a-zA-Z0-9-_]+");
 
     @Override
-    public LessonSubmissionResponse submit(String studentId, String lessonId, MultipartFile file) {
+    public LessonSubmissionResponse submit(
+            String studentId,
+            String studentName,
+            String topicId,
+            String topicName,
+            String lessonId,
+            String lessonName,
+            MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng chọn file bài làm trước khi nộp");
@@ -40,14 +52,28 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                 ? file.getOriginalFilename()
                 : "bai-nop";
 
+        // Nếu học viên đã từng nộp bài này trước đó -> xoá file cũ trên Cloudinary
+        // và TÁI SỬ DỤNG cùng 1 document Firestore (ghi đè), không tạo bản ghi mới trùng lặp.
+        LessonSubmissionEntity existing =
+                submissionRepository.findLatestByStudentAndLesson(studentId, lessonId);
+
+        if (existing != null && existing.getPublicId() != null) {
+            deleteFromCloudinary(existing);
+        }
+
+        // Cấu trúc thư mục: {tên học viên}/{tên topic}/{tên bài tập} — dùng TÊN thật,
+        // không dùng ID, để dễ tra cứu trực tiếp trên Cloudinary Dashboard.
+        String folderName = "submissions/"
+                + slugify(studentName != null ? studentName : studentId)
+                + "/" + slugify(topicName != null ? topicName : topicId)
+                + "/" + slugify(lessonName != null ? lessonName : lessonId);
+
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> uploadResult = cloudinary.uploader().upload(
                     file.getBytes(),
                     ObjectUtils.asMap(
-                            "folder", "submissions/" + lessonId + "/" + studentId,
-                            // "auto" cho phép Cloudinary tự nhận diện ảnh/video/file thường
-                            // (zip, pdf, docx, mã nguồn...) và xử lý đúng loại tương ứng
+                            "folder", folderName,
                             "resource_type", "auto",
                             "use_filename", true,
                             "unique_filename", true
@@ -55,11 +81,15 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
             );
 
             LessonSubmissionEntity entity = LessonSubmissionEntity.builder()
+                    .id(existing != null ? existing.getId() : null) // ghi đè cùng document nếu đã tồn tại
                     .studentId(studentId)
                     .lessonId(lessonId)
                     .fileName(safeFileName)
                     .publicId((String) uploadResult.get("public_id"))
                     .secureUrl((String) uploadResult.get("secure_url"))
+                    // Cloudinary trả về loại THẬT đã tự nhận diện (image/video/raw) dù ta gửi "auto" —
+                    // bắt buộc lưu lại để dùng đúng khi gọi destroy() sau này.
+                    .resourceType((String) uploadResult.get("resource_type"))
                     .fileSize(file.getSize())
                     .contentType(file.getContentType())
                     .deleted(false)
@@ -93,6 +123,34 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void delete(String submissionId) {
+
+        LessonSubmissionEntity entity = submissionRepository.findById(submissionId);
+
+        if (entity == null) {
+            throw new NoSuchElementException("Không tìm thấy bài nộp");
+        }
+
+        if (entity.getPublicId() != null) {
+            deleteFromCloudinary(entity);
+        }
+
+        submissionRepository.deleteById(submissionId);
+    }
+
+    // Xoá file thật trên Cloudinary — PHẢI dùng đúng resource_type đã lưu lúc upload
+    // (image/video/raw), KHÔNG được truyền "auto" vì API destroy không chấp nhận giá trị này.
+    private void deleteFromCloudinary(LessonSubmissionEntity entity) {
+        try {
+            String resourceType = entity.getResourceType() != null ? entity.getResourceType() : "image";
+            cloudinary.uploader().destroy(entity.getPublicId(), ObjectUtils.asMap("resource_type", resourceType));
+        } catch (Exception e) {
+            // Không chặn luồng chính (nộp bài mới / xoá bản ghi) nếu xoá file cũ thất bại
+            System.out.println("Không thể xoá file trên Cloudinary (vẫn tiếp tục): " + e.getMessage());
+        }
+    }
+
     private LessonSubmissionResponse toResponse(LessonSubmissionEntity entity) {
 
         return LessonSubmissionResponse.builder()
@@ -102,8 +160,17 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                 .fileName(entity.getFileName())
                 .fileSize(entity.getFileSize())
                 .contentType(entity.getContentType())
-                .downloadUrl(entity.getSecureUrl()) // URL vĩnh viễn, không cần tự sinh lại
+                .downloadUrl(entity.getSecureUrl())
                 .submittedAt(entity.getSubmittedAt())
                 .build();
+    }
+
+    // Chuẩn hoá tên (học viên/topic/bài tập) thành dạng an toàn cho tên thư mục Cloudinary
+    // (bỏ dấu tiếng Việt, khoảng trắng -> gạch dưới, loại ký tự đặc biệt)
+    private String slugify(String input) {
+        String noDiacritics = DIACRITICS.matcher(Normalizer.normalize(input, Normalizer.Form.NFD)).replaceAll("");
+        String replaced = noDiacritics.replace('đ', 'd').replace('Đ', 'D').trim().replaceAll("\\s+", "_");
+        String cleaned = UNSAFE_CHARS.matcher(replaced).replaceAll("");
+        return cleaned.isEmpty() ? "unknown" : cleaned;
     }
 }

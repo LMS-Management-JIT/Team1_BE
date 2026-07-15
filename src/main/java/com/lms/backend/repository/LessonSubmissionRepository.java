@@ -113,6 +113,14 @@ public class LessonSubmissionRepository {
         }
     }
 
+    public void deleteById(String id) {
+        try {
+            firestore().collection(COLLECTION_NAME).document(id).delete().get();
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException("Cannot delete lesson submission", e);
+        }
+    }
+
     private Map<String, Object> toMap(LessonSubmissionEntity entity) {
         Map<String, Object> map = new HashMap<>();
 
@@ -121,6 +129,7 @@ public class LessonSubmissionRepository {
         map.put("file_name", entity.getFileName());
         map.put("public_id", entity.getPublicId());
         map.put("secure_url", entity.getSecureUrl());
+        map.put("resource_type", entity.getResourceType());
         map.put("file_size", entity.getFileSize());
         map.put("content_type", entity.getContentType());
         map.put("deleted", Boolean.TRUE.equals(entity.getDeleted()));
@@ -137,6 +146,7 @@ public class LessonSubmissionRepository {
                 .fileName(doc.getString("file_name"))
                 .publicId(doc.getString("public_id"))
                 .secureUrl(doc.getString("secure_url"))
+                .resourceType(doc.getString("resource_type"))
                 .fileSize(doc.getLong("file_size"))
                 .contentType(doc.getString("content_type"))
                 .deleted(Boolean.TRUE.equals(doc.getBoolean("deleted")))
