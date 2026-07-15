@@ -31,9 +31,16 @@ public class LessonSubmissionEntity {
     // Cloudinary trả về "public_id" (mã định danh nội bộ, dùng nếu cần xoá file sau này)
     @PropertyName("public_id")
     private String publicId;
-    
+
+    // Cloudinary trả về "secure_url" — URL vĩnh viễn (https), có thể lưu thẳng và
+    // dùng lại nhiều lần, KHÔNG như signed URL của Firebase Storage (vốn có hạn dùng).
     @PropertyName("secure_url")
     private String secureUrl;
+
+    // Loại tài nguyên THẬT mà Cloudinary tự xác định khi upload (image/video/raw) —
+    // bắt buộc phải lưu lại vì API "destroy" (xoá file) không chấp nhận "auto" như lúc upload.
+    @PropertyName("resource_type")
+    private String resourceType;
 
     @PropertyName("file_size")
     private Long fileSize;

@@ -18,17 +18,21 @@ public class LessonSubmissionController {
 
     private final ILessonSubmissionService submissionService;
 
-    // Nhận multipart/form-data — KHÔNG dùng @RequestBody JSON như các endpoint khác,
-    // vì đây là upload file thật, không phải gửi dữ liệu dạng JSON.
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<LessonSubmissionResponse> submit(
             @RequestParam("studentId") String studentId,
+            @RequestParam(value = "studentName", required = false) String studentName,
+            @RequestParam("topicId") String topicId,
+            @RequestParam(value = "topicName", required = false) String topicName,
             @RequestParam("lessonId") String lessonId,
+            @RequestParam(value = "lessonName", required = false) String lessonName,
             @RequestParam("file") MultipartFile file) {
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(submissionService.submit(studentId, lessonId, file));
+                .body(submissionService.submit(
+                        studentId, studentName, topicId, topicName, lessonId, lessonName, file
+                ));
     }
 
     @GetMapping("/student/{studentId}/lesson/{lessonId}")
@@ -46,5 +50,12 @@ public class LessonSubmissionController {
             @PathVariable String studentId) {
 
         return ResponseEntity.ok(submissionService.getByStudentId(studentId));
+    }
+
+    @DeleteMapping("/{submissionId}")
+    public ResponseEntity<String> delete(@PathVariable String submissionId) {
+
+        submissionService.delete(submissionId);
+        return ResponseEntity.ok("Đã xoá bài nộp thành công.");
     }
 }

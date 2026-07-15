@@ -70,6 +70,21 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
     }
 
     @Override
+    public LessonProgressResponse getByStudentAndLesson(
+            String studentId,
+            String lessonId) {
+
+        LessonProgressEntity entity =
+                lessonProgressRepository.findByStudentAndLesson(studentId, lessonId);
+
+        if (entity == null) {
+            return null;
+        }
+
+        return lessonProgressMapper.toResponse(entity);
+    }
+
+    @Override
     public LessonProgressResponse updateLessonProgress(
             String progressId,
             LessonProgressRequest request) {
