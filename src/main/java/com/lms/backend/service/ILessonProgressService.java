@@ -11,6 +11,7 @@ public interface ILessonProgressService {
     LessonProgressResponse getLessonProgressById(String progressId);
     List<LessonProgressResponse> getAllLessonProgress();
     List<LessonProgressResponse> getByStudentId(String studentId);
+    LessonProgressResponse getByStudentAndLesson(String studentId, String lessonId);
     LessonProgressResponse updateLessonProgress(
             String progressId,
             LessonProgressRequest request

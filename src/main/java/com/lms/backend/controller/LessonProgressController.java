@@ -44,6 +44,16 @@ public class LessonProgressController {
         return lessonProgressService.getByStudentId(studentId);
     }
 
+    // Dùng để Frontend biết đã có bản ghi tiến độ cho bài học này chưa,
+    // từ đó quyết định gọi POST (tạo mới) hay PUT (cập nhật) khi nộp bài.
+    @GetMapping("/student/{studentId}/lesson/{lessonId}")
+    public LessonProgressResponse getByStudentAndLesson(
+            @PathVariable String studentId,
+            @PathVariable String lessonId) {
+
+        return lessonProgressService.getByStudentAndLesson(studentId, lessonId);
+    }
+
     @PutMapping("/{id}")
     public LessonProgressResponse update(
             @PathVariable String id,

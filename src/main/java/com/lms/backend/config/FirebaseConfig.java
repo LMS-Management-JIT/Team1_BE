@@ -26,7 +26,7 @@ public class FirebaseConfig {
         // Khởi tạo Firebase nếu chưa có
         if (FirebaseApp.getApps().isEmpty()) {
             FirebaseApp.initializeApp(options);
-            System.out.println("✅ Firebase Admin SDK đã khởi tạo thành công!");
+            System.out.println("Firebase Admin SDK đã khởi tạo thành công!");
         }
 
         // Trả về đối tượng Firestore cho Spring Boot quản lý như một Bean
