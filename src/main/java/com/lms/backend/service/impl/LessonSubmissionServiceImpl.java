@@ -3,7 +3,9 @@ package com.lms.backend.service.impl;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.lms.backend.dto.response.LessonSubmissionResponse;
+import com.lms.backend.entity.LessonProgressEntity;
 import com.lms.backend.entity.LessonSubmissionEntity;
+import com.lms.backend.repository.LessonProgressRepository;
 import com.lms.backend.repository.LessonSubmissionRepository;
 import com.lms.backend.service.ILessonSubmissionService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
 
     private final LessonSubmissionRepository submissionRepository;
+    private final LessonProgressRepository lessonProgressRepository;
     private final Cloudinary cloudinary;
 
     private static final long MAX_FILE_SIZE_BYTES = 20L * 1024 * 1024; // 20MB / file
@@ -98,11 +101,41 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
 
             LessonSubmissionEntity saved = submissionRepository.save(entity);
 
+            // TRIGGER: nộp bài thành công -> tự động đánh dấu hoàn thành tiến độ học tập,
+            // không cần Frontend gọi thêm 1 request riêng tới /api/lesson-progress nữa.
+            markLessonAsCompleted(studentId, lessonId);
+
             return toResponse(saved);
 
         } catch (IOException e) {
             throw new RuntimeException("Không thể tải file lên Cloudinary", e);
         }
+    }
+
+    private void markLessonAsCompleted(String studentId, String lessonId) {
+
+        LessonProgressEntity existingProgress =
+                lessonProgressRepository.findByStudentAndLesson(studentId, lessonId);
+
+        LocalDateTime now = LocalDateTime.now();
+
+        LessonProgressEntity progress = LessonProgressEntity.builder()
+                .id(existingProgress != null ? existingProgress.getId() : null)
+                .studentId(studentId)
+                .lessonId(lessonId)
+                .progress(100)
+                .completed(true)
+                .lastPosition(0)
+                .completedAt(existingProgress != null && existingProgress.getCompletedAt() != null
+                        ? existingProgress.getCompletedAt()
+                        : now)
+                .createdAt(existingProgress != null && existingProgress.getCreatedAt() != null
+                        ? existingProgress.getCreatedAt()
+                        : now)
+                .updatedAt(now)
+                .build();
+
+        lessonProgressRepository.save(progress);
     }
 
     @Override
