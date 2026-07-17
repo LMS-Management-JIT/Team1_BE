@@ -82,30 +82,31 @@ public class LessonProgressMapper {
         return map;
     }
 
+    // ⚠️ SỬA: trước đây dùng doc.toObject(LessonProgressEntity.class) — cách này ĐỌC SAI,
+    // Firestore không map được các field có @PropertyName qua auto-mapping (xem log WARN
+    // "No setter/field for completed/student_id/lesson_id found..."), khiến "completed"
+    // LUÔN đọc ra null/false dù dữ liệu lưu đúng "true" — đây là lý do sidebar không lên xanh.
+    // Sửa bằng cách đọc thủ công từng field, giống các mapper khác trong project.
     public LessonProgressEntity fromDocument(DocumentSnapshot doc) {
 
         if (doc == null || !doc.exists()) {
             return null;
         }
 
-        LessonProgressEntity entity = doc.toObject(LessonProgressEntity.class);
+        Long progress = doc.getLong("progress");
+        Long lastPosition = doc.getLong("last_position");
 
-        if (entity != null) {
-
-            entity.setId(doc.getId());
-            entity.setCompletedAt(
-                    toLocalDateTime(doc.getDate("completed_at"))
-            );
-            entity.setCreatedAt(
-                    toLocalDateTime(doc.getDate("created_at"))
-            );
-
-            entity.setUpdatedAt(
-                    toLocalDateTime(doc.getDate("updated_at"))
-            );
-        }
-
-        return entity;
+        return LessonProgressEntity.builder()
+                .id(doc.getId())
+                .studentId(doc.getString("student_id"))
+                .lessonId(doc.getString("lesson_id"))
+                .progress(progress == null ? null : progress.intValue())
+                .completed(doc.getBoolean("completed"))
+                .lastPosition(lastPosition == null ? null : lastPosition.intValue())
+                .completedAt(toLocalDateTime(doc.getDate("completed_at")))
+                .createdAt(toLocalDateTime(doc.getDate("created_at")))
+                .updatedAt(toLocalDateTime(doc.getDate("updated_at")))
+                .build();
     }
 
     private Date toTimestamp(LocalDateTime localDateTime) {

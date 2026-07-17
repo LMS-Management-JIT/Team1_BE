@@ -55,8 +55,6 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                 ? file.getOriginalFilename()
                 : "bai-nop";
 
-        // Nếu học viên đã từng nộp bài này trước đó -> xoá file cũ trên Cloudinary
-        // và TÁI SỬ DỤNG cùng 1 document Firestore (ghi đè), không tạo bản ghi mới trùng lặp.
         LessonSubmissionEntity existing =
                 submissionRepository.findLatestByStudentAndLesson(studentId, lessonId);
 
@@ -64,8 +62,6 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
             deleteFromCloudinary(existing);
         }
 
-        // Cấu trúc thư mục: {tên học viên}/{tên topic}/{tên bài tập} — dùng TÊN thật,
-        // không dùng ID, để dễ tra cứu trực tiếp trên Cloudinary Dashboard.
         String folderName = "submissions/"
                 + slugify(studentName != null ? studentName : studentId)
                 + "/" + slugify(topicName != null ? topicName : topicId)
@@ -78,20 +74,20 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                     ObjectUtils.asMap(
                             "folder", folderName,
                             "resource_type", "auto",
+                            "filename", stripExtension(safeFileName),
                             "use_filename", true,
                             "unique_filename", true
                     )
             );
 
             LessonSubmissionEntity entity = LessonSubmissionEntity.builder()
-                    .id(existing != null ? existing.getId() : null) // ghi đè cùng document nếu đã tồn tại
+                    .id(existing != null ? existing.getId() : null)
                     .studentId(studentId)
                     .lessonId(lessonId)
                     .fileName(safeFileName)
                     .publicId((String) uploadResult.get("public_id"))
                     .secureUrl((String) uploadResult.get("secure_url"))
-                    // Cloudinary trả về loại THẬT đã tự nhận diện (image/video/raw) dù ta gửi "auto" —
-                    // bắt buộc lưu lại để dùng đúng khi gọi destroy() sau này.
+
                     .resourceType((String) uploadResult.get("resource_type"))
                     .fileSize(file.getSize())
                     .contentType(file.getContentType())
@@ -101,8 +97,6 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
 
             LessonSubmissionEntity saved = submissionRepository.save(entity);
 
-            // TRIGGER: nộp bài thành công -> tự động đánh dấu hoàn thành tiến độ học tập,
-            // không cần Frontend gọi thêm 1 request riêng tới /api/lesson-progress nữa.
             markLessonAsCompleted(studentId, lessonId);
 
             return toResponse(saved);
@@ -172,8 +166,6 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
         submissionRepository.deleteById(submissionId);
     }
 
-    // Xoá file thật trên Cloudinary — PHẢI dùng đúng resource_type đã lưu lúc upload
-    // (image/video/raw), KHÔNG được truyền "auto" vì API destroy không chấp nhận giá trị này.
     private void deleteFromCloudinary(LessonSubmissionEntity entity) {
         try {
             String resourceType = entity.getResourceType() != null ? entity.getResourceType() : "image";
@@ -198,12 +190,15 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                 .build();
     }
 
-    // Chuẩn hoá tên (học viên/topic/bài tập) thành dạng an toàn cho tên thư mục Cloudinary
-    // (bỏ dấu tiếng Việt, khoảng trắng -> gạch dưới, loại ký tự đặc biệt)
     private String slugify(String input) {
         String noDiacritics = DIACRITICS.matcher(Normalizer.normalize(input, Normalizer.Form.NFD)).replaceAll("");
         String replaced = noDiacritics.replace('đ', 'd').replace('Đ', 'D').trim().replaceAll("\\s+", "_");
         String cleaned = UNSAFE_CHARS.matcher(replaced).replaceAll("");
         return cleaned.isEmpty() ? "unknown" : cleaned;
+    }
+
+    private String stripExtension(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        return dotIndex > 0 ? fileName.substring(0, dotIndex) : fileName;
     }
 }

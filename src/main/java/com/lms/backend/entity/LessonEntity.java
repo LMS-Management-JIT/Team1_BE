@@ -19,12 +19,9 @@ public class LessonEntity {
 
     @DocumentId
     private String id;
-    
+
     @PropertyName("lesson_name")
     private String lessonName;
-
-    @PropertyName("lesson_order")
-    private Integer lessonOrder;
 
     @PropertyName("published")
     private Boolean published;
@@ -43,9 +40,6 @@ public class LessonEntity {
 
     @PropertyName("description")
     private String description;
-
-    @PropertyName("starter_code")
-    private String starterCode;
 
     @PropertyName("language")
     private String language;
