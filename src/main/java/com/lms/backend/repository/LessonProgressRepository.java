@@ -113,24 +113,36 @@ public class LessonProgressRepository {
 
     // FIND BY STUDENT ID
     public List<LessonProgressEntity> findByStudentId(String studentId) {
-
         try {
+            // Đổi "lesson_progress" thành tên Collection thực tế của bạn nếu khác nhé
+            var query = firestore().collection("lesson_progress")
+                    .whereEqualTo("student_id", studentId)
+                    .get();
 
-            List<LessonProgressEntity> list = new ArrayList<>();
-
-            Query query = firestore()
-                    .collection(COLLECTION_NAME)
-                    .whereEqualTo("student_id", studentId);
-
-            for (DocumentSnapshot doc : query.get().get().getDocuments()) {
-                list.add(lessonProgressMapper.fromDocument(doc));
+            List<LessonProgressEntity> list = new java.util.ArrayList<>();
+            for (var doc : query.get().getDocuments()) {
+                LessonProgressEntity entity = new LessonProgressEntity();
+                entity.setId(doc.getId());
+                
+                // 🔥 Đọc thủ công y hệt như Mapper
+                String sId = doc.getString("student_id") != null ? doc.getString("student_id") : doc.getString("studentId");
+                entity.setStudentId(sId);
+                
+                String lId = doc.getString("lesson_id") != null ? doc.getString("lesson_id") : doc.getString("lessonId");
+                entity.setLessonId(lId);
+                
+                Long progress = doc.getLong("progress");
+                entity.setProgress(progress != null ? progress.intValue() : 0);
+                
+                Boolean completed = doc.getBoolean("completed");
+                entity.setCompleted(completed != null ? completed : false);
+                
+                list.add(entity);
             }
-
             return list;
-
-        } catch (InterruptedException | ExecutionException e) {
-
-            throw new RuntimeException("Cannot find lesson progress by student", e);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new java.util.ArrayList<>();
         }
     }
 

@@ -15,23 +15,23 @@ import java.util.Map;
 @Component
 public class LessonProgressMapper {
 
+    // 1. CHUYỂN TỪ REQUEST SANG ENTITY
     public LessonProgressEntity toEntity(LessonProgressRequest request) {
-
         if (request == null) {
             return null;
         }
 
-        return LessonProgressEntity.builder()
-                .studentId(request.getStudentId())
-                .lessonId(request.getLessonId())
-                .progress(request.getProgress())
-                .completed(request.getCompleted())
-                .lastPosition(request.getLastPosition())
-                .build();
+        LessonProgressEntity entity = new LessonProgressEntity();
+        entity.setStudentId(request.getStudentId());
+        entity.setLessonId(request.getLessonId());
+        entity.setProgress(request.getProgress());
+        entity.setCompleted(request.getCompleted());
+        entity.setLastPosition(request.getLastPosition());
+        return entity;
     }
 
+    // 2. CHUYỂN TỪ ENTITY SANG RESPONSE (HÀM NÀY SERVICE ĐANG GỌI TỚI)
     public LessonProgressResponse toResponse(LessonProgressEntity entity) {
-
         if (entity == null) {
             return null;
         }
@@ -47,11 +47,8 @@ public class LessonProgressMapper {
                 .build();
     }
 
-    public void updateEntityFromRequest(
-            LessonProgressRequest request,
-            LessonProgressEntity entity
-    ) {
-
+    // 3. CẬP NHẬT ENTITY
+    public void updateEntityFromRequest(LessonProgressRequest request, LessonProgressEntity entity) {
         if (request == null || entity == null) {
             return;
         }
@@ -63,14 +60,13 @@ public class LessonProgressMapper {
         entity.setLastPosition(request.getLastPosition());
     }
 
+    // 4. MAP DỮ LIỆU ĐỂ LƯU XUỐNG FIREBASE
     public Map<String, Object> toFirestoreMap(LessonProgressEntity entity) {
-
         if (entity == null) {
             return null;
         }
 
         Map<String, Object> map = new HashMap<>();
-
         map.put("student_id", entity.getStudentId());
         map.put("lesson_id", entity.getLessonId());
         map.put("progress", entity.getProgress());
@@ -82,18 +78,36 @@ public class LessonProgressMapper {
         return map;
     }
 
-    // ⚠️ SỬA: trước đây dùng doc.toObject(LessonProgressEntity.class) — cách này ĐỌC SAI,
-    // Firestore không map được các field có @PropertyName qua auto-mapping (xem log WARN
-    // "No setter/field for completed/student_id/lesson_id found..."), khiến "completed"
-    // LUÔN đọc ra null/false dù dữ liệu lưu đúng "true" — đây là lý do sidebar không lên xanh.
-    // Sửa bằng cách đọc thủ công từng field, giống các mapper khác trong project.
     public LessonProgressEntity fromDocument(DocumentSnapshot doc) {
-
         if (doc == null || !doc.exists()) {
             return null;
         }
+      
+        LessonProgressEntity entity = new LessonProgressEntity();
+        entity.setId(doc.getId());
+
+        // Bắt mọi định dạng tên (có gạch dưới hoặc không có gạch dưới)
+        String sId = doc.getString("student_id") != null ? doc.getString("student_id") : doc.getString("studentId");
+        entity.setStudentId(sId);
+
+        String lId = doc.getString("lesson_id") != null ? doc.getString("lesson_id") : doc.getString("lessonId");
+        entity.setLessonId(lId);
 
         Long progress = doc.getLong("progress");
+        entity.setProgress(progress != null ? progress.intValue() : 0);
+
+        Boolean completed = doc.getBoolean("completed");
+        entity.setCompleted(completed != null ? completed : false);
+
+        Long lastPos = doc.getLong("last_position") != null ? doc.getLong("last_position") : doc.getLong("lastPosition");
+        entity.setLastPosition(lastPos != null ? lastPos.intValue() : 0);
+
+        entity.setCompletedAt(toLocalDateTime(doc.getDate("completed_at")));
+        entity.setCreatedAt(toLocalDateTime(doc.getDate("created_at")));
+        entity.setUpdatedAt(toLocalDateTime(doc.getDate("updated_at")));
+
+        return entity;
+
         Long lastPosition = doc.getLong("last_position");
 
         return LessonProgressEntity.builder()
@@ -109,25 +123,18 @@ public class LessonProgressMapper {
                 .build();
     }
 
+    // CÁC HÀM TIỆN ÍCH XỬ LÝ THỜI GIAN
     private Date toTimestamp(LocalDateTime localDateTime) {
-
         if (localDateTime == null) {
             return null;
         }
-
-        return Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant()
-        );
+        return Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
     }
 
     private LocalDateTime toLocalDateTime(Date date) {
-
         if (date == null) {
             return null;
         }
-
-        return LocalDateTime.ofInstant(
-                date.toInstant(),
-                ZoneId.systemDefault()
-        );
+        return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
     }
 }
