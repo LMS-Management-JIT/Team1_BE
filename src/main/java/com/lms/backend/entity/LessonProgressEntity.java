@@ -1,49 +1,76 @@
 package com.lms.backend.entity;
 
 import com.google.cloud.firestore.annotation.DocumentId;
+import com.google.cloud.firestore.annotation.Exclude;
 import com.google.cloud.firestore.annotation.PropertyName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Builder;
 import lombok.NoArgsConstructor;
-import com.google.cloud.firestore.annotation.Exclude;
-
 import java.time.LocalDateTime;
 
-import lombok.Builder;
-
+// BỎ @Data ĐI ĐỂ TRÁNH XUNG ĐỘT MAPPING VỚI FIREBASE
 @Builder
-@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class LessonProgressEntity {
 
-    @DocumentId
     private String id;
+    private String studentId;
+    private String lessonId;
+    private Integer progress;
+    private Boolean completed;
+    private LocalDateTime completedAt;
+    private Integer lastPosition;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private Boolean deleted;
+
+    @DocumentId
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
     @PropertyName("student_id")
-    private String studentId;
+    public String getStudentId() { return studentId; }
+    @PropertyName("student_id")
+    public void setStudentId(String studentId) { this.studentId = studentId; }
 
     @PropertyName("lesson_id")
-    private String lessonId;
+    public String getLessonId() { return lessonId; }
+    @PropertyName("lesson_id")
+    public void setLessonId(String lessonId) { this.lessonId = lessonId; }
 
     @PropertyName("progress")
-    private Integer progress;
+    public Integer getProgress() { return progress; }
+    @PropertyName("progress")
+    public void setProgress(Integer progress) { this.progress = progress; }
 
     @PropertyName("completed")
-    private Boolean completed;
+    public Boolean getCompleted() { return completed; }
+    @PropertyName("completed")
+    public void setCompleted(Boolean completed) { this.completed = completed; }
 
     @PropertyName("completed_at")
-    private LocalDateTime completedAt;
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    @PropertyName("completed_at")
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
 
     @PropertyName("last_position")
-    private Integer lastPosition;
+    public Integer getLastPosition() { return lastPosition; }
+    @PropertyName("last_position")
+    public void setLastPosition(Integer lastPosition) { this.lastPosition = lastPosition; }
 
     @Exclude
-    private LocalDateTime createdAt;
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    @Exclude
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     @Exclude
-    private LocalDateTime updatedAt;
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    @Exclude
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     @PropertyName("deleted")
-    private Boolean deleted;
+    public Boolean getDeleted() { return deleted; }
+    @PropertyName("deleted")
+    public void setDeleted(Boolean deleted) { this.deleted = deleted; }
 }
