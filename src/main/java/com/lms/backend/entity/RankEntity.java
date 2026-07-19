@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
 import java.util.List;
 
 @Data
@@ -34,9 +33,12 @@ public class RankEntity {
     private Integer currentRank;
 
     @PropertyName("trend")
-    private String trend; // "UP", "DOWN", "SAME"
+    private String trend;
 
     @PropertyName("badges")
     private List<String> badges;
 
+    // 🔥 THÊM TRƯỜNG NÀY ĐỂ GHI SỔ CÁC ID ĐÃ NHẬN XP (CHỐNG SPAM)
+    @PropertyName("awarded_xp_sources")
+    private List<String> awardedXpSources;
 }

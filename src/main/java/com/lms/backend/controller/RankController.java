@@ -11,7 +11,7 @@ import java.util.concurrent.ExecutionException;
 
 @RestController
 @RequestMapping("/api/ranks")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = "http://localhost:5173")
 @RequiredArgsConstructor
 public class RankController {
 
@@ -29,4 +29,16 @@ public class RankController {
         String id = rankRepository.saveRank(request);
         return ResponseEntity.ok("Đã lưu thành công với ID: " + id);
     }
+    // API ĐỂ FRONTEND GỌI KHI MUỐN CỘNG ĐIỂM
+    // BỔ SUNG REQUEST PARAM: sourceId
+    @PutMapping("/student/{studentId}/add-xp")
+    public ResponseEntity<Void> addXp(
+            @PathVariable String studentId,
+            @RequestParam int xp,
+            @RequestParam(required = false) String sourceId) throws Exception {
+
+        rankRepository.addXp(studentId, xp, sourceId);
+        return ResponseEntity.ok().build();
+    }
 }
+    
