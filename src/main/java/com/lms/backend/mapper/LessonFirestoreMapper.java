@@ -20,14 +20,12 @@ public class LessonFirestoreMapper {
         Map<String, Object> map = new HashMap<>();
 
         map.put("lesson_name", lesson.getLessonName());
-        map.put("lesson_order", lesson.getLessonOrder());
         map.put("published", lesson.getPublished());
         map.put("content", lesson.getContent());
         map.put("video_url", lesson.getVideoUrl());
         map.put("image_url", lesson.getImageUrl());
         map.put("duration", lesson.getDuration());
         map.put("description", lesson.getDescription());
-        map.put("starter_code", lesson.getStarterCode());
         map.put("language", lesson.getLanguage());
         map.put("type", lesson.getType());
 
@@ -43,20 +41,17 @@ public class LessonFirestoreMapper {
 
     public LessonEntity fromDocument(DocumentSnapshot doc) {
 
-        Long lessonOrder = doc.getLong("lesson_order");
         Long duration = doc.getLong("duration");
 
         return LessonEntity.builder()
                 .id(doc.getId())
                 .lessonName(doc.getString("lesson_name"))
-                .lessonOrder(lessonOrder == null ? null : lessonOrder.intValue())
                 .published(doc.getBoolean("published"))
                 .content(doc.getString("content"))
                 .videoUrl(doc.getString("video_url"))
                 .imageUrl(doc.getString("image_url"))
                 .duration(duration == null ? null : duration.intValue())
                 .description(doc.getString("description"))
-                .starterCode(doc.getString("starter_code"))
                 .language(doc.getString("language"))
                 .type(doc.get("type", LessonType.class))
                 .createdAt(toLocalDateTime(doc.getTimestamp("create_at")))

@@ -78,12 +78,11 @@ public class LessonProgressMapper {
         return map;
     }
 
-    // 5. ĐỌC DỮ LIỆU TỪ FIREBASE LÊN (TỰ MAP BẰNG TAY ĐỂ CHỐNG LỖI MẤT ID)
     public LessonProgressEntity fromDocument(DocumentSnapshot doc) {
         if (doc == null || !doc.exists()) {
             return null;
         }
-
+      
         LessonProgressEntity entity = new LessonProgressEntity();
         entity.setId(doc.getId());
 
@@ -108,6 +107,20 @@ public class LessonProgressMapper {
         entity.setUpdatedAt(toLocalDateTime(doc.getDate("updated_at")));
 
         return entity;
+
+        Long lastPosition = doc.getLong("last_position");
+
+        return LessonProgressEntity.builder()
+                .id(doc.getId())
+                .studentId(doc.getString("student_id"))
+                .lessonId(doc.getString("lesson_id"))
+                .progress(progress == null ? null : progress.intValue())
+                .completed(doc.getBoolean("completed"))
+                .lastPosition(lastPosition == null ? null : lastPosition.intValue())
+                .completedAt(toLocalDateTime(doc.getDate("completed_at")))
+                .createdAt(toLocalDateTime(doc.getDate("created_at")))
+                .updatedAt(toLocalDateTime(doc.getDate("updated_at")))
+                .build();
     }
 
     // CÁC HÀM TIỆN ÍCH XỬ LÝ THỜI GIAN

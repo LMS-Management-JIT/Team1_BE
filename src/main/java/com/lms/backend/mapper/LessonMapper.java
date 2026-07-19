@@ -22,13 +22,11 @@ public class LessonMapper {
         return LessonEntity.builder()
                 .lessonName(request.getLessonName())
                 .type(request.getType())
-                .lessonOrder(request.getLessonOrder())
                 .published(request.getPublished())
                 .content(request.getContent())
                 .videoUrl(request.getVideoUrl())
                 .duration(request.getDuration())
                 .description(request.getDescription())
-                .starterCode(request.getStarterCode())
                 .language(request.getLanguage())
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
@@ -48,13 +46,11 @@ public class LessonMapper {
                 .id(lesson.getId())
                 .lessonName(lesson.getLessonName())
                 .type(lesson.getType())
-                .lessonOrder(lesson.getLessonOrder())
                 .published(lesson.getPublished())
                 .content(lesson.getContent())
                 .videoUrl(lesson.getVideoUrl())
                 .duration(lesson.getDuration())
                 .description(lesson.getDescription())
-                .starterCode(lesson.getStarterCode())
                 .language(lesson.getLanguage())
                 .createdAt(lesson.getCreatedAt())
                 .updatedAt(lesson.getUpdatedAt())
@@ -68,17 +64,12 @@ public class LessonMapper {
 
         lesson.setLessonName(request.getLessonName());
         lesson.setType(request.getType());
-        lesson.setLessonOrder(request.getLessonOrder());
         lesson.setPublished(request.getPublished());
-
         lesson.setContent(request.getContent());
         lesson.setVideoUrl(request.getVideoUrl());
         lesson.setDuration(request.getDuration());
-
         lesson.setDescription(request.getDescription());
-        lesson.setStarterCode(request.getStarterCode());
         lesson.setLanguage(request.getLanguage());
-
         lesson.setUpdatedAt(LocalDateTime.now());
     }
 
