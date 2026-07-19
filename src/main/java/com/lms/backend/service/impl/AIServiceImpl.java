@@ -100,9 +100,9 @@ public class AIServiceImpl implements IAIService {
                 if (lesson.getContent() != null) {
                     context.append("- Nội dung chi tiết:\n").append(lesson.getContent()).append("\n");
                 }
-                if (lesson.getStarterCode() != null) {
-                    context.append("- Mã nguồn khởi tạo (starter code):\n").append(lesson.getStarterCode()).append("\n");
-                }
+//                if (lesson.getStarterCode() != null) {
+//                    context.append("- Mã nguồn khởi tạo (starter code):\n").append(lesson.getStarterCode()).append("\n");
+//                }
                 context.append("Hãy luôn dựa vào nội dung trên để trả lời các câu hỏi liên quan tới bài này.");
 
                 contextMessage = new ChatMessage("system", context.toString());
