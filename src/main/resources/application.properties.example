@@ -7,3 +7,6 @@ cloudinary.api-secret=
 # Giới hạn dung lượng file upload qua Spring (khớp với giới hạn 20MB đã đặt ở Service)
 spring.servlet.multipart.max-file-size=20MB
 spring.servlet.multipart.max-request-size=20MB
+groq.api.key=
+groq.api.url=
+groq.model=

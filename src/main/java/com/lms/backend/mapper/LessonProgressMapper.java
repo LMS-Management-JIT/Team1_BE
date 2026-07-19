@@ -82,15 +82,19 @@ public class LessonProgressMapper {
         if (doc == null || !doc.exists()) {
             return null;
         }
-      
+
         LessonProgressEntity entity = new LessonProgressEntity();
         entity.setId(doc.getId());
 
-        // Bắt mọi định dạng tên (có gạch dưới hoặc không có gạch dưới)
-        String sId = doc.getString("student_id") != null ? doc.getString("student_id") : doc.getString("studentId");
+        // Hỗ trợ cả snake_case và camelCase
+        String sId = doc.getString("student_id") != null
+                ? doc.getString("student_id")
+                : doc.getString("studentId");
         entity.setStudentId(sId);
 
-        String lId = doc.getString("lesson_id") != null ? doc.getString("lesson_id") : doc.getString("lessonId");
+        String lId = doc.getString("lesson_id") != null
+                ? doc.getString("lesson_id")
+                : doc.getString("lessonId");
         entity.setLessonId(lId);
 
         Long progress = doc.getLong("progress");
@@ -99,7 +103,9 @@ public class LessonProgressMapper {
         Boolean completed = doc.getBoolean("completed");
         entity.setCompleted(completed != null ? completed : false);
 
-        Long lastPos = doc.getLong("last_position") != null ? doc.getLong("last_position") : doc.getLong("lastPosition");
+        Long lastPos = doc.getLong("last_position") != null
+                ? doc.getLong("last_position")
+                : doc.getLong("lastPosition");
         entity.setLastPosition(lastPos != null ? lastPos.intValue() : 0);
 
         entity.setCompletedAt(toLocalDateTime(doc.getDate("completed_at")));
@@ -107,20 +113,6 @@ public class LessonProgressMapper {
         entity.setUpdatedAt(toLocalDateTime(doc.getDate("updated_at")));
 
         return entity;
-
-        Long lastPosition = doc.getLong("last_position");
-
-        return LessonProgressEntity.builder()
-                .id(doc.getId())
-                .studentId(doc.getString("student_id"))
-                .lessonId(doc.getString("lesson_id"))
-                .progress(progress == null ? null : progress.intValue())
-                .completed(doc.getBoolean("completed"))
-                .lastPosition(lastPosition == null ? null : lastPosition.intValue())
-                .completedAt(toLocalDateTime(doc.getDate("completed_at")))
-                .createdAt(toLocalDateTime(doc.getDate("created_at")))
-                .updatedAt(toLocalDateTime(doc.getDate("updated_at")))
-                .build();
     }
 
     // CÁC HÀM TIỆN ÍCH XỬ LÝ THỜI GIAN
