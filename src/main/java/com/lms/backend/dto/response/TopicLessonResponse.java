@@ -21,8 +21,6 @@ public class TopicLessonResponse {
 
     private Integer lessonOrder;
 
-    private Boolean deleted;
-
     private String createdBy;
 
     private String updatedBy;

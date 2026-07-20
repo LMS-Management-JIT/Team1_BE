@@ -28,7 +28,6 @@ public class TopicLessonServiceImpl implements ITopicLessonService {
 
         entity.setCreatedAt(LocalDateTime.now());
         entity.setUpdatedAt(LocalDateTime.now());
-        entity.setDeleted(false);
 
         TopicLessonEntity saved = topicLessonRepository.save(entity);
 

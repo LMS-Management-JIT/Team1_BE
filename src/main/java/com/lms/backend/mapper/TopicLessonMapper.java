@@ -40,7 +40,6 @@ public class TopicLessonMapper {
                 .topicId(entity.getTopicId())
                 .lessonId(entity.getLessonId())
                 .lessonOrder(entity.getLessonOrder())
-                .deleted(entity.getDeleted())
                 .createdBy(entity.getCreatedBy())
                 .updatedBy(entity.getUpdatedBy())
                 .createdAt(entity.getCreatedAt())
@@ -67,8 +66,6 @@ public class TopicLessonMapper {
         map.put("lesson_id", entity.getLessonId());
         map.put("lesson_order", entity.getLessonOrder());
 
-        map.put("deleted", entity.getDeleted());
-
         map.put("created_by", entity.getCreatedBy());
         map.put("updated_by", entity.getUpdatedBy());
 
@@ -87,7 +84,6 @@ public class TopicLessonMapper {
                 .topicId(doc.getString("topic_id"))
                 .lessonId(doc.getString("lesson_id"))
                 .lessonOrder(lessonOrder == null ? null : lessonOrder.intValue())
-                .deleted(Boolean.TRUE.equals(doc.getBoolean("deleted")))
                 .createdBy(doc.getString("created_by"))
                 .updatedBy(doc.getString("updated_by"))
                 .createdAt(toLocalDateTime(doc.getTimestamp("created_at")))

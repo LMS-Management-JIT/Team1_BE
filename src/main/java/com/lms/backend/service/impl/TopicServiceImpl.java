@@ -78,10 +78,9 @@ public class TopicServiceImpl implements lTopicService {
     public List<LessonSummaryResponse> getLessonsByTopic(String topicId)
             throws ExecutionException, InterruptedException {
 
-        List<TopicLessonEntity> relations = topicLessonRepository.findByTopicId(topicId)
-                .stream()
-                .filter(r -> !Boolean.TRUE.equals(r.getDeleted()))
-                .toList();
+        // topic_lessons là bảng trung gian dùng hard-delete (không còn field "deleted"),
+        // nên mọi document trả về từ findByTopicId() đều đang có hiệu lực, không cần lọc thêm.
+        List<TopicLessonEntity> relations = topicLessonRepository.findByTopicId(topicId);
 
         if (relations.isEmpty()) {
             return new ArrayList<>();
