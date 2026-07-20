@@ -214,9 +214,9 @@ public class AIServiceImpl implements IAIService {
             if (lesson.getContent() != null) {
                 context.append("Nội dung chi tiết:\n").append(lesson.getContent()).append("\n");
             }
-            if (lesson.getStarterCode() != null) {
-                context.append("Starter code:\n").append(lesson.getStarterCode()).append("\n");
-            }
+//            if (lesson.getStarterCode() != null) {
+//                context.append("Starter code:\n").append(lesson.getStarterCode()).append("\n");
+//            }
 
             ChatMessage contextMessage = new ChatMessage("user", context.toString());
 
