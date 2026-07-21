@@ -19,4 +19,7 @@ public class ConversationResponse {
     private String lastMessage;
     private LocalDateTime lastMessageTime;
     private LocalDateTime createdAt;
+    private String otherAccountId;
+    private String otherFullName;
+    private String otherRole;
 }

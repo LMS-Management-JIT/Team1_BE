@@ -51,6 +51,7 @@ public class DashboardMapper {
 
         return DashboardTeacherResponse.builder()
                 .id(teacherDoc.getId())
+                .accountId(profileDoc != null && profileDoc.exists() ? profileDoc.getString("account_id") : null)
                 .profileId(teacherDoc.getString("profile_id"))
                 .fullName(profileDoc != null && profileDoc.exists() ? profileDoc.getString("full_name") : null)
                 .phoneNumber(profileDoc != null && profileDoc.exists() ? profileDoc.getString("phone_number") : null)
