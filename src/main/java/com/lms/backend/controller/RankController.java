@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 @RestController
@@ -17,20 +18,17 @@ public class RankController {
 
     private final RankRepository rankRepository;
 
-    // API CHO FRONTEND LẤY BẢNG XẾP HẠNG
     @GetMapping("/leaderboard")
     public ResponseEntity<List<RankEntity>> getLeaderboard() throws ExecutionException, InterruptedException {
         return ResponseEntity.ok(rankRepository.getLeaderboard());
     }
 
-    // API ĐỂ BẠN TEST BƠM DỮ LIỆU TỪ FILE HTTP
     @PostMapping
     public ResponseEntity<String> addRankData(@RequestBody RankEntity request) throws ExecutionException, InterruptedException {
         String id = rankRepository.saveRank(request);
         return ResponseEntity.ok("Đã lưu thành công với ID: " + id);
     }
-    // API ĐỂ FRONTEND GỌI KHI MUỐN CỘNG ĐIỂM
-    // BỔ SUNG REQUEST PARAM: sourceId
+
     @PutMapping("/student/{studentId}/add-xp")
     public ResponseEntity<Void> addXp(
             @PathVariable String studentId,
@@ -40,5 +38,13 @@ public class RankController {
         rankRepository.addXp(studentId, xp, sourceId);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/migrate-student-names")
+    public ResponseEntity<Map<String, Object>> migrateStudentNames() throws Exception {
+        int fixedCount = rankRepository.migrateLegacyStudentNames();
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã sửa " + fixedCount + " bản ghi",
+                "fixedCount", fixedCount
+        ));
+    }
 }
-    
