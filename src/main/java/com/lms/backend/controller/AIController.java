@@ -2,6 +2,7 @@ package com.lms.backend.controller;
 
 import com.lms.backend.dto.request.AIChatRequest;
 import com.lms.backend.dto.response.AIChatResponse;
+import com.lms.backend.dto.response.AIUsageResponse;
 import com.lms.backend.service.IAIService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +24,12 @@ public class AIController {
     ) {
 
         return aiService.chat(request);
+    }
+
+
+    @GetMapping("/usage/{topicId}")
+    public AIUsageResponse usage(@PathVariable String topicId) {
+        return aiService.getUsage(topicId);
     }
 
     /**
