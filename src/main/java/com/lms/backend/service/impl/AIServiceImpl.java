@@ -1,7 +1,9 @@
 package com.lms.backend.service.impl;
 
+import com.lms.backend.dto.request.AIChatHistoryMessage;
 import com.lms.backend.dto.request.AIChatRequest;
 import com.lms.backend.dto.response.AIChatResponse;
+import com.lms.backend.dto.response.AIUsageResponse;
 import com.lms.backend.entity.AccountEntity;
 import com.lms.backend.entity.AiUsageEntity;
 import com.lms.backend.entity.LessonEntity;
@@ -10,6 +12,8 @@ import com.lms.backend.repository.AiUsageRepository;
 import com.lms.backend.repository.LessonRepository;
 import com.lms.backend.service.IAIService;
 import com.lms.backend.service.IStudentService;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -47,7 +51,13 @@ public class AIServiceImpl implements IAIService {
 
         try {
             // Kiểm tra thông tin sử dụng AI (giới hạn 5 lượt / ngày)
-            usage = aiUsageRepository.findByUserId(getAuthenticatedStudentId());
+            if (request.getTopicId() == null || request.getTopicId().isBlank()) {
+                return new AIChatResponse("Không xác định được chương học hiện tại.", -1);
+            }
+            usage = aiUsageRepository.findByUserAndTopic(
+                    getAuthenticatedStudentId(),
+                    request.getTopicId()
+            );
 
             if (usage.getUsedCount() >= usage.getLimit()) {
                 return new AIChatResponse(
@@ -83,13 +93,15 @@ public class AIServiceImpl implements IAIService {
             ChatMessage systemMessage = new ChatMessage(
                     "system",
                     """
-                    Bạn là trợ giảng lập trình trong một hệ thống LMS.
-                    Nhiệm vụ của bạn:
-                    - Giải thích nội dung bài học một cách dễ hiểu.
-                    - Khi người dùng yêu cầu "tóm tắt", hãy tóm tắt ngắn gọn, có cấu trúc (ý chính, các bước quan trọng).
-                    - Khi người dùng yêu cầu "hướng dẫn làm bài", hãy phân tích đề bài, gợi ý từng bước và đưa gợi ý, 
-                      KHÔNG đưa đáp án hoàn chỉnh ngay lập tức, ưu tiên giúp học sinh tự suy nghĩ.
-                    - Nếu câu hỏi không rõ, hãy hỏi lại để làm rõ yêu cầu.
+                    Bạn là trợ giảng lập trình trong hệ thống LMS dành cho học viên Việt Nam.
+                    Quy tắc bắt buộc:
+                    - Chỉ dùng dữ liệu bài học được cung cấp làm nguồn sự thật chính. Không tự đổi sang ngôn ngữ lập trình hoặc chủ đề khác.
+                    - Trả lời bằng tiếng Việt tự nhiên, đúng trọng tâm câu hỏi, không mở đầu dài dòng.
+                    - Nếu tóm tắt: nêu mục tiêu, 3-6 ý chính và một lưu ý quan trọng; không chép nguyên văn cả bài.
+                    - Nếu giải thích: dùng từ đơn giản và ví dụ ngắn bám đúng ngôn ngữ lập trình của bài.
+                    - Nếu hướng dẫn bài tập: phân tích và gợi ý từng bước trước; không đưa toàn bộ đáp án ngay trừ khi học viên yêu cầu rõ.
+                    - Hiểu câu hỏi nối tiếp dựa trên lịch sử hội thoại.
+                    - Nếu nội dung bài không đủ để trả lời, nói rõ điều đó thay vì bịa.
                     """
             );
 
@@ -102,13 +114,13 @@ public class AIServiceImpl implements IAIService {
                     context.append("- Tên bài: ").append(lesson.getLessonName()).append("\n");
                 }
                 if (lesson.getDescription() != null) {
-                    context.append("- Mô tả / đề bài: ").append(lesson.getDescription()).append("\n");
+                    context.append("- Mô tả / đề bài: ").append(stripHtml(lesson.getDescription())).append("\n");
                 }
                 if (lesson.getContent() != null) {
-                    context.append("- Nội dung chi tiết:\n").append(lesson.getContent()).append("\n");
+                    context.append("- Nội dung chi tiết:\n").append(stripHtml(lesson.getContent())).append("\n");
                 }
 
-                context.append("Hãy luôn dựa vào nội dung trên để trả lời các câu hỏi liên quan tới bài này.");
+                context.append("Không được nhầm nội dung này với bài học hoặc ngôn ngữ lập trình khác.");
 
                 contextMessage = new ChatMessage("system", context.toString());
             }
@@ -116,17 +128,22 @@ public class AIServiceImpl implements IAIService {
             // 3) User: câu hỏi thực tế của học sinh
             ChatMessage userMessage = new ChatMessage("user", request.getMessage());
 
-            // Ghép các message lại (có hoặc không có context)
-            ChatMessage[] messages;
+            List<ChatMessage> messages = new ArrayList<>();
+            messages.add(systemMessage);
             if (contextMessage != null) {
-                messages = new ChatMessage[]{systemMessage, contextMessage, userMessage};
-            } else {
-                messages = new ChatMessage[]{systemMessage, userMessage};
+                messages.add(contextMessage);
             }
+            if (request.getHistory() != null) {
+                request.getHistory().stream()
+                        .filter(item -> item != null && item.getContent() != null)
+                        .skip(Math.max(0, request.getHistory().size() - 8L))
+                        .forEach(item -> messages.add(toHistoryMessage(item)));
+            }
+            messages.add(userMessage);
 
             ChatCompletionRequest groqRequest = new ChatCompletionRequest(
                     model,
-                    messages
+                    messages.toArray(ChatMessage[]::new)
             );
 
             HttpHeaders headers = new HttpHeaders();
@@ -180,6 +197,41 @@ public class AIServiceImpl implements IAIService {
         );
     }
 
+
+    @Override
+    public AIUsageResponse getUsage(String topicId) {
+        AiUsageEntity usage = aiUsageRepository.findByUserAndTopic(
+                getAuthenticatedStudentId(),
+                topicId
+        );
+        return new AIUsageResponse(
+                usage.getLimit(),
+                Math.max(usage.getLimit() - usage.getUsedCount(), 0)
+        );
+    }
+
+    private ChatMessage toHistoryMessage(AIChatHistoryMessage item) {
+        String role = "assistant".equals(item.getRole()) ? "assistant" : "user";
+        return new ChatMessage(role, item.getContent());
+    }
+
+    private String stripHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|li|h[1-6]|pre)>", "\n")
+                .replaceAll("<[^>]+>", " ")
+                .replace("&nbsp;", " ")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&")
+                .replaceAll("[ \\t]+", " ")
+                .replaceAll("\\n{3,}", "\n\n")
+                .trim();
+    }
+
     private String getAuthenticatedStudentId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -215,11 +267,15 @@ public class AIServiceImpl implements IAIService {
             ChatMessage systemMessage = new ChatMessage(
                     "system",
                     """
-                    Bạn là trợ giảng. Hãy tóm tắt bài học dưới đây thành 3–6 bullet point,
-                    tập trung vào:
-                    - Kiến thức chính
-                    - Các bước / quy trình quan trọng
-                    - Lưu ý / lỗi thường gặp (nếu có)
+                    Bạn là trợ giảng lập trình trong hệ thống LMS dành cho học viên Việt Nam.
+                    Quy tắc bắt buộc:
+                    - Chỉ dùng dữ liệu bài học được cung cấp làm nguồn sự thật chính. Không tự đổi sang ngôn ngữ lập trình hoặc chủ đề khác.
+                    - Trả lời bằng tiếng Việt tự nhiên, đúng trọng tâm câu hỏi, không mở đầu dài dòng.
+                    - Nếu tóm tắt: nêu mục tiêu, 3-6 ý chính và một lưu ý quan trọng; không chép nguyên văn cả bài.
+                    - Nếu giải thích: dùng từ đơn giản và ví dụ ngắn bám đúng ngôn ngữ lập trình của bài.
+                    - Nếu hướng dẫn bài tập: phân tích và gợi ý từng bước trước; không đưa toàn bộ đáp án ngay trừ khi học viên yêu cầu rõ.
+                    - Hiểu câu hỏi nối tiếp dựa trên lịch sử hội thoại.
+                    - Nếu nội dung bài không đủ để trả lời, nói rõ điều đó thay vì bịa.
                     """
             );
 
