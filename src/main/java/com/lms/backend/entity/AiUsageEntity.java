@@ -19,6 +19,9 @@ public class AiUsageEntity {
     @PropertyName("userId")
     private String userId;
 
+    @PropertyName("topicId")
+    private String topicId;
+
     @PropertyName("usedCount")
     private int usedCount;
 

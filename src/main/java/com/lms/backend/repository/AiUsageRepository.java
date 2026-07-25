@@ -26,6 +26,65 @@ public class AiUsageRepository {
         return FirestoreClient.getFirestore();
     }
 
+
+    /**
+     * Quota AI dùng chung cho mọi lesson trong một topic.
+     */
+    public AiUsageEntity findByUserAndTopic(String userId, String topicId) {
+        if (topicId == null || topicId.isBlank()) {
+            throw new IllegalArgumentException("topicId is required");
+        }
+
+        String usageId = userId + "__" + topicId;
+        try {
+            DocumentSnapshot snapshot = firestore()
+                    .collection(COLLECTION_NAME)
+                    .document(usageId)
+                    .get()
+                    .get();
+
+            if (snapshot.exists()) {
+                AiUsageEntity usage = snapshot.toObject(AiUsageEntity.class);
+                if (usage != null) {
+                    usage.setId(usageId);
+                    LocalDate today = LocalDate.now();
+                    LocalDate lastReset = null;
+                    try {
+                        if (usage.getLastReset() != null) {
+                            lastReset = LocalDate.parse(usage.getLastReset());
+                        }
+                    } catch (Exception ignored) {
+                        // Dữ liệu cũ không hợp lệ sẽ được reset bên dưới.
+                    }
+
+                    if (lastReset == null) {
+                        // Migrate document cũ: thêm ngày reset nhưng giữ nguyên số lượt đã dùng.
+                        usage.setLastReset(today.toString());
+                        save(usage);
+                    } else if (lastReset.isBefore(today)) {
+                        usage.setUsedCount(0);
+                        usage.setLastReset(today.toString());
+                        save(usage);
+                    }
+                    return usage;
+                }
+            }
+
+            AiUsageEntity usage = AiUsageEntity.builder()
+                    .id(usageId)
+                    .userId(userId)
+                    .topicId(topicId)
+                    .usedCount(0)
+                    .limit(5)
+                    .lastReset(LocalDate.now().toString())
+                    .build();
+            save(usage);
+            return usage;
+        } catch (Exception e) {
+            throw new RuntimeException("Cannot get AI usage for topic", e);
+        }
+    }
+
     /**
      * Lấy thông tin sử dụng AI (giới hạn 5 lượt / ngày).
      */
