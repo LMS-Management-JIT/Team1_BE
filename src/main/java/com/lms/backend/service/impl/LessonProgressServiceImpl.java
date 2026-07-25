@@ -118,6 +118,7 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
         }
         LessonProgressEntity updated =
                 lessonProgressRepository.save(entity);
+
         if (isFirstTimeCompleted) {
             notifyLessonCompleted(updated.getStudentId(), updated.getLessonId());
         }
@@ -137,19 +138,21 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
         }
 
         try {
-            String lessonName = "bài học";
+            LessonEntity lesson;
             try {
-                LessonEntity lesson = lessonRepository.findById(lessonId);
-                if (lesson != null && lesson.getLessonName() != null && !lesson.getLessonName().isBlank()) {
-                    lessonName = lesson.getLessonName();
-                }
-            } catch (Exception ignored) {
+                lesson = lessonRepository.findById(lessonId);
+            } catch (Exception e) {
+                lesson = null;
+            }
+
+            if (lesson == null || lesson.getLessonName() == null || lesson.getLessonName().isBlank()) {
+                return;
             }
 
             NotificationEntity notification = NotificationEntity.builder()
                     .studentId(studentId)
                     .type(NotificationType.LESSON_COMPLETED)
-                    .title("Đã hoàn thành: " + lessonName)
+                    .title("Đã hoàn thành: " + lesson.getLessonName())
                     .message("Bạn vừa hoàn thành xong bài học này. Tiếp tục phát huy nhé!")
                     .refId(lessonId)
                     .isRead(false)
