@@ -2,16 +2,21 @@ package com.lms.backend.service.impl;
 
 import com.lms.backend.dto.request.AIChatRequest;
 import com.lms.backend.dto.response.AIChatResponse;
+import com.lms.backend.entity.AccountEntity;
 import com.lms.backend.entity.AiUsageEntity;
 import com.lms.backend.entity.LessonEntity;
+import com.lms.backend.repository.AccountRepository;
 import com.lms.backend.repository.AiUsageRepository;
 import com.lms.backend.repository.LessonRepository;
 import com.lms.backend.service.IAIService;
+import com.lms.backend.service.IStudentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
@@ -21,6 +26,8 @@ import org.springframework.web.client.RestTemplate;
 public class AIServiceImpl implements IAIService {
 
     private final AiUsageRepository aiUsageRepository;
+    private final AccountRepository accountRepository;
+    private final IStudentService studentService;
 
     // Dùng để lấy nội dung bài học / bài tập làm context cho AI
     private final LessonRepository lessonRepository;
@@ -40,7 +47,7 @@ public class AIServiceImpl implements IAIService {
 
         try {
             // Kiểm tra thông tin sử dụng AI (giới hạn 5 lượt / ngày)
-            usage = aiUsageRepository.findByUserId(request.getUserId());
+            usage = aiUsageRepository.findByUserId(getAuthenticatedStudentId());
 
             if (usage.getUsedCount() >= usage.getLimit()) {
                 return new AIChatResponse(
@@ -100,9 +107,7 @@ public class AIServiceImpl implements IAIService {
                 if (lesson.getContent() != null) {
                     context.append("- Nội dung chi tiết:\n").append(lesson.getContent()).append("\n");
                 }
-//                if (lesson.getStarterCode() != null) {
-//                    context.append("- Mã nguồn khởi tạo (starter code):\n").append(lesson.getStarterCode()).append("\n");
-//                }
+
                 context.append("Hãy luôn dựa vào nội dung trên để trả lời các câu hỏi liên quan tới bài này.");
 
                 contextMessage = new ChatMessage("system", context.toString());
@@ -173,6 +178,18 @@ public class AIServiceImpl implements IAIService {
                 aiAnswer,
                 Math.max(remaining, 0)
         );
+    }
+
+    private String getAuthenticatedStudentId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new IllegalStateException("Authentication required");
+        }
+
+        AccountEntity account = accountRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new IllegalStateException("Authenticated account not found"));
+
+        return studentService.findStudentIdByAccountId(account.getId());
     }
 
     @Override

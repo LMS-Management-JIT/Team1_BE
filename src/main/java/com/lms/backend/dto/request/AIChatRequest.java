@@ -8,7 +8,5 @@ public class AIChatRequest {
 
     private String lessonId;
 
-    private String userId;
-
     private String message;
 }
