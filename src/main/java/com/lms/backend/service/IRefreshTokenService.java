@@ -9,4 +9,5 @@ public interface IRefreshTokenService {
     RefreshTokenEntity rotateRefreshToken(String tokenValue, String userAgent);
 
     void revokeAllTokens(AccountEntity account);
+
 }
