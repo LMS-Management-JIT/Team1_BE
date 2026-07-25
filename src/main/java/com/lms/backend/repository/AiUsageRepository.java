@@ -4,14 +4,23 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.firebase.cloud.FirestoreClient;
 import com.lms.backend.entity.AiUsageEntity;
+import com.lms.backend.entity.NotificationEntity;      
+import com.lms.backend.entity.NotificationType;          
+import com.lms.backend.mapper.NotificationMapper;         
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;                           
 
 @Repository
+@RequiredArgsConstructor
 public class AiUsageRepository {
 
     private static final String COLLECTION_NAME = "ai_usage";
+    private static final String NOTIFICATION_COLLECTION = "notifications";  
+
+    private final NotificationMapper notificationMapper;  
 
     private Firestore firestore() {
         return FirestoreClient.getFirestore();
@@ -48,15 +57,14 @@ public class AiUsageRepository {
             AiUsageEntity usage = snapshot.toObject(AiUsageEntity.class);
 
             if (usage == null) {
-                // Phòng trường hợp dữ liệu bị null, tạo lại bản ghi
-                usage = AiUsageEntity.builder()
+                AiUsageEntity fallback = AiUsageEntity.builder()
                         .id(userId)
                         .usedCount(0)
                         .limit(5)
                         .lastReset(LocalDate.now().toString())
                         .build();
-                save(usage);
-                return usage;
+                save(fallback);
+                return fallback;
             }
 
             // ----- Reset lượt theo ngày -----
@@ -68,13 +76,19 @@ public class AiUsageRepository {
 
                 // Nếu chưa có lastReset hoặc lastReset < hôm nay → reset lượt
                 if (lastResetDate == null || lastResetDate.isBefore(today)) {
+                    boolean wasAtLimit = usage.getUsedCount() >= usage.getLimit();
+
                     usage.setUsedCount(0);
                     usage.setLastReset(today.toString());
                     save(usage);
+
+                    if (wasAtLimit) {                        
+                        notifyQuotaReset(userId, usage.getLimit());
+                    }
                 }
 
             } catch (Exception e) {
-                // Nếu parse lỗi, reset an toàn cho hôm nay
+
                 usage.setUsedCount(0);
                 usage.setLastReset(today.toString());
                 save(usage);
@@ -110,6 +124,29 @@ public class AiUsageRepository {
                     "Cannot save AI usage",
                     e
             );
+        }
+    }
+    
+    private void notifyQuotaReset(String userId, int dailyLimit) {
+        try {
+            NotificationEntity notification = NotificationEntity.builder()
+                    .studentId(userId)
+                    .type(NotificationType.AI_QUOTA_RESET)
+                    .title("Lượt hỏi AI đã được làm mới!")
+                    .message("Bạn có thêm " + dailyLimit + " lượt hỏi AI trợ giảng cho hôm nay.")
+                    .refId(null)
+                    .isRead(false)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+
+            firestore().collection(NOTIFICATION_COLLECTION)
+                    .document()
+                    .set(notificationMapper.toFirestoreMap(notification))
+                    .get();
+
+        } catch (Exception e) {
+            // Không throw ra ngoài — lỗi ghi thông báo không được phép làm hỏng luồng chat AI chính
+            System.err.println("Không thể tạo thông báo AI_QUOTA_RESET cho " + userId + ": " + e.getMessage());
         }
     }
 }

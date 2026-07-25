@@ -76,7 +76,7 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
                             "resource_type", "auto",
                             "filename", stripExtension(safeFileName),
                             "use_filename", true,
-                            "unique_filename", true
+                            "unique_filename", false
                     )
             );
 
@@ -171,7 +171,6 @@ public class LessonSubmissionServiceImpl implements ILessonSubmissionService {
             String resourceType = entity.getResourceType() != null ? entity.getResourceType() : "image";
             cloudinary.uploader().destroy(entity.getPublicId(), ObjectUtils.asMap("resource_type", resourceType));
         } catch (Exception e) {
-            // Không chặn luồng chính (nộp bài mới / xoá bản ghi) nếu xoá file cũ thất bại
             System.out.println("Không thể xoá file trên Cloudinary (vẫn tiếp tục): " + e.getMessage());
         }
     }

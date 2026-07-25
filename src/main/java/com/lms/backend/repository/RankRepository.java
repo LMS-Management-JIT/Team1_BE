@@ -3,21 +3,31 @@ package com.lms.backend.repository;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.firestore.*;
 import com.google.firebase.cloud.FirestoreClient;
+import com.lms.backend.entity.NotificationEntity;       
+import com.lms.backend.entity.NotificationType;          
+import com.lms.backend.entity.ProfileEntity;              
 import com.lms.backend.entity.RankEntity;
-import com.lms.backend.mapper.RankMapper; // Import Mapper mới
+import com.lms.backend.entity.StudentEntity;              
+import com.lms.backend.mapper.NotificationMapper;         
+import com.lms.backend.mapper.RankMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;                           
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 @Repository
-@RequiredArgsConstructor // Thêm Lombok để tự động inject Mapper
+@RequiredArgsConstructor
 public class RankRepository {
 
     private static final String COLLECTION_NAME = "ranks";
-    private final RankMapper rankMapper; // Khai báo Mapper
+    private static final String NOTIFICATION_COLLECTION = "notifications";  
+    private final RankMapper rankMapper;
+    private final NotificationMapper notificationMapper;
+    private final StudentRepository studentRepository;
+    private final ProfileRepository profileRepository;       
 
     private Firestore firestore() {
         return FirestoreClient.getFirestore();
@@ -65,11 +75,7 @@ public class RankRepository {
 
         return list;
     }
-    // HÀM CỘNG ĐIỂM XP CHO HỌC VIÊN
-    // 🏆 NÂNG CẤP HÀM: THÊM THAM SỐ sourceId ĐỂ GHI SỔ CHỐNG HACK
-    // (Giữ nguyên các hàm phía trên của RankRepository)
 
-    // 🏆 HÀM CỘNG ĐIỂM CHỐNG HACK (SỬ DỤNG TRƯỜNG GHI SỔ ẨN)
     public void addXp(String studentId, int xpToAdd, String sourceId) throws Exception {
         var query = firestore().collection(COLLECTION_NAME)
                 .whereEqualTo("student_id", studentId).get();
@@ -79,49 +85,119 @@ public class RankRepository {
         if (!documents.isEmpty()) {
             var doc = documents.get(0);
 
-            // 1. Lấy sổ ghi chép (awarded_xp_sources) ra kiểm tra
             Object sourcesObj = doc.get("awarded_xp_sources");
             List<String> awardedSources = new java.util.ArrayList<>();
             if (sourcesObj instanceof List) {
                 awardedSources.addAll((List<String>) sourcesObj);
             }
 
-            // 2. Chống Hack: Nếu ID bài học/Topic đã nhận XP rồi -> Khóa ngay!
             if (sourceId != null && !sourceId.trim().isEmpty()) {
                 if (awardedSources.contains(sourceId)) {
                     System.out.println("⚠️ [CHỐNG HACK] Sinh viên " + studentId + " định gian lận cày XP từ nguồn: " + sourceId);
-                    return; // Thoát ngay, KHÔNG CỘNG XP!
+                    return;
                 }
-                awardedSources.add(sourceId); // Chưa có thì ghi vào sổ
+                awardedSources.add(sourceId);
             }
 
-            // 3. Tiến hành cộng điểm
             Long currentXp = doc.getLong("total_xp");
             if (currentXp == null) currentXp = 0L;
+            long newXp = currentXp + xpToAdd;
 
             java.util.Map<String, Object> updates = new java.util.HashMap<>();
-            updates.put("total_xp", currentXp + xpToAdd);
-            updates.put("awarded_xp_sources", awardedSources); // Lưu lại sổ mới
+            updates.put("total_xp", newXp);
+            updates.put("awarded_xp_sources", awardedSources);
+            updates.put("student_name", resolveStudentName(studentId));
 
             doc.getReference().update(updates).get();
+
+            notifyXpEarned(studentId, xpToAdd, newXp);
+
         } else {
-            // NẾU LÀ TÀI KHOẢN MỚI HOÀN TOÀN
             java.util.Map<String, Object> map = new java.util.HashMap<>();
             map.put("student_id", studentId);
-            map.put("student_name", "Học viên demo");
+            map.put("student_name", resolveStudentName(studentId));
             map.put("avatar_url", "https://api.dicebear.com/7.x/avataaars/svg?seed=" + studentId);
             map.put("total_xp", xpToAdd);
             map.put("current_rank", 999);
             map.put("trend", "NEW");
-            map.put("badges", new java.util.ArrayList<>()); // Badges để trống nguyên bản
+            map.put("badges", new java.util.ArrayList<>());
 
             List<String> awardedSources = new java.util.ArrayList<>();
             if (sourceId != null && !sourceId.trim().isEmpty()) {
                 awardedSources.add(sourceId);
             }
-            map.put("awarded_xp_sources", awardedSources); // Tạo sổ ẩn
+            map.put("awarded_xp_sources", awardedSources);
 
             firestore().collection(COLLECTION_NAME).add(map).get();
+
+            notifyXpEarned(studentId, xpToAdd, xpToAdd);
+        }
+    }
+
+    public int migrateLegacyStudentNames() throws Exception {
+        var documents = firestore().collection(COLLECTION_NAME).get().get().getDocuments();
+
+        int fixedCount = 0;
+
+        for (var doc : documents) {
+            String currentName = doc.getString("student_name");
+            String studentId = doc.getString("student_id");
+
+            if (!"Học viên demo".equals(currentName) || studentId == null) {
+                continue;
+            }
+
+            String realName = resolveStudentName(studentId);
+
+            if (!"Học viên mới".equals(realName)) {
+                doc.getReference().update("student_name", realName).get();
+                fixedCount++;
+            }
+        }
+
+        return fixedCount;
+    }
+
+    private String resolveStudentName(String studentId) {
+        try {
+            StudentEntity student = studentRepository.findById(studentId);
+            if (student == null || student.getProfileId() == null) {
+                return "Học viên mới";
+            }
+
+            ProfileEntity profile = profileRepository.findById(student.getProfileId());
+            if (profile == null || profile.getFullName() == null || profile.getFullName().isBlank()) {
+                return "Học viên mới";
+            }
+
+            return profile.getFullName();
+
+        } catch (Exception e) {
+            System.err.println("Không thể tra tên học viên " + studentId + " cho bảng xếp hạng: " + e.getMessage());
+            return "Học viên mới";
+        }
+    }
+
+    private void notifyXpEarned(String studentId, int xpEarned, long totalXp) {
+        try {
+            NotificationEntity notification = NotificationEntity.builder()
+                    .studentId(studentId)
+                    .type(NotificationType.XP_EARNED)
+                    .title("Bạn vừa nhận được +" + xpEarned + " XP!")
+                    .message("Tổng điểm hiện tại: " + totalXp + " XP.")
+                    .refId(null)
+                    .isRead(false)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+
+            firestore().collection(NOTIFICATION_COLLECTION)
+                    .document()
+                    .set(notificationMapper.toFirestoreMap(notification))
+                    .get();
+
+        } catch (Exception e) {
+            // Không throw ra ngoài — mất thông báo không nghiêm trọng bằng mất điểm XP đã cộng
+            System.err.println("Không thể tạo thông báo XP_EARNED cho " + studentId + ": " + e.getMessage());
         }
     }
 }
