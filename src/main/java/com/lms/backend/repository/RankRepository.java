@@ -27,7 +27,8 @@ public class RankRepository {
     private final RankMapper rankMapper;
     private final NotificationMapper notificationMapper;
     private final StudentRepository studentRepository;
-    private final ProfileRepository profileRepository;       
+    private final ProfileRepository profileRepository;
+    private final LessonRepository lessonRepository;
 
     private Firestore firestore() {
         return FirestoreClient.getFirestore();
@@ -110,7 +111,9 @@ public class RankRepository {
 
             doc.getReference().update(updates).get();
 
-            notifyXpEarned(studentId, xpToAdd, newXp);
+            if (!isRealLesson(sourceId)) {
+                notifyXpEarned(studentId, xpToAdd, newXp);
+            }
 
         } else {
             java.util.Map<String, Object> map = new java.util.HashMap<>();
@@ -130,7 +133,9 @@ public class RankRepository {
 
             firestore().collection(COLLECTION_NAME).add(map).get();
 
-            notifyXpEarned(studentId, xpToAdd, xpToAdd);
+            if (!isRealLesson(sourceId)) {
+                notifyXpEarned(studentId, xpToAdd, xpToAdd);
+            }
         }
     }
 
@@ -175,6 +180,17 @@ public class RankRepository {
         } catch (Exception e) {
             System.err.println("Không thể tra tên học viên " + studentId + " cho bảng xếp hạng: " + e.getMessage());
             return "Học viên mới";
+        }
+    }
+
+    private boolean isRealLesson(String sourceId) {
+        if (sourceId == null || sourceId.isBlank()) {
+            return false;
+        }
+        try {
+            return lessonRepository.findById(sourceId) != null;
+        } catch (Exception e) {
+            return false;
         }
     }
 
