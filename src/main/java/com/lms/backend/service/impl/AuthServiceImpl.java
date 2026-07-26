@@ -27,7 +27,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import com.lms.backend.utils.OneSignalIdentityUtil;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
@@ -57,7 +57,6 @@ public class AuthServiceImpl implements IAuthService {
         RefreshTokenEntity refreshTokenEntity = refreshTokenService.createRefreshToken(account, userAgent);
         log.info("User " + account.getEmail() + " logged in");
 
-        // Tra cứu studentId bằng accountId
         String studentId = null;
         try {
             studentId = studentService.findStudentIdByAccountId(account.getId());
@@ -65,11 +64,11 @@ public class AuthServiceImpl implements IAuthService {
             studentId = null;
         }
 
-        // Gọi constructor 3 tham số (accessToken, accessTokenTtlSeconds, studentId) đã tạo bên AccessTokenResponse
-        return new LoginResult(
-                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId),
-                refreshTokenEntity.getToken()
-        );
+        AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId);
+        // BỔ SUNG: gắn hash để FE dùng cho OneSignal Identity Verification
+        tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
+
+        return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
     }
 
     @Override
@@ -81,7 +80,6 @@ public class AuthServiceImpl implements IAuthService {
 
         log.info("Token refreshed for: " + account.getEmail());
 
-        // Tra cứu studentId khi refresh token
         String studentId = null;
         try {
             studentId = studentService.findStudentIdByAccountId(account.getId());
@@ -89,11 +87,11 @@ public class AuthServiceImpl implements IAuthService {
             studentId = null;
         }
 
-        // Gọi constructor 5 tham số đầy đủ (@AllArgsConstructor) của AccessTokenResponse
-        return new LoginResult(
-                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId),
-                refreshTokenEntity.getToken()
-        );
+        AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId);
+        // BỔ SUNG
+        tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
+
+        return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
     }
 
     @Override
