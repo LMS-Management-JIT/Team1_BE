@@ -12,9 +12,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class QuizQuestionPublicResponse {
-
     private String id;
     private String questionText;
     private List<String> options;
     private Integer questionOrder;
+    private Integer correctOptionIndex; 
 }
