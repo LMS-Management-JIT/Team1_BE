@@ -1,12 +1,13 @@
 package com.lms.backend.service.impl;
 
-import com.lms.backend.dto.response.AccessTokenResponse;
-import com.lms.backend.dto.request.LoginRequest;
 import com.lms.backend.dto.LoginResult;
+import com.lms.backend.dto.request.LoginRequest;
+import com.lms.backend.dto.response.AccessTokenResponse;
 import com.lms.backend.dto.response.UserResponse;
 import com.lms.backend.entity.AccountEntity;
 import com.lms.backend.entity.ProfileEntity;
 import com.lms.backend.entity.RefreshTokenEntity;
+import com.lms.backend.exception.ResourceNotFoundException;
 import com.lms.backend.repository.AccountRepository;
 import com.lms.backend.repository.ProfileRepository;
 import com.lms.backend.repository.RoleRepository;
@@ -14,28 +15,29 @@ import com.lms.backend.security.JwtUtil;
 import com.lms.backend.service.IAuthService;
 import com.lms.backend.service.IRefreshTokenService;
 import com.lms.backend.service.IStudentService;
-import com.lms.backend.exception.ResourceNotFoundException;
-
-import java.util.concurrent.ExecutionException;
-import java.util.logging.Logger;
+import com.lms.backend.utils.OneSignalIdentityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.lms.backend.utils.OneSignalIdentityUtil;
+
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Logger;
+
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
     private static final Logger log = Logger.getLogger(AuthServiceImpl.class.getName());
+
     @Value("${jwt.expiration}")
     private long accessTokenTtlSeconds;
+
     private final RoleRepository roleRepository;
     private final AccountRepository accountRepository;
     private final ProfileRepository profileRepository;
@@ -68,15 +70,10 @@ public class AuthServiceImpl implements IAuthService {
         }
 
         AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId);
-        // BỔ SUNG: gắn hash để FE dùng cho OneSignal Identity Verification
+        // Gắn hash cho FE dùng OneSignal Identity Verification
         tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
 
         return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
-        return new LoginResult(
-                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId),
-                refreshTokenEntity.getToken()
-        );
-
     }
 
     @Override
@@ -96,14 +93,10 @@ public class AuthServiceImpl implements IAuthService {
         }
 
         AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId);
-        // BỔ SUNG
+        // Gắn hash cho FE dùng OneSignal Identity Verification
         tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
 
         return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
-        return new LoginResult(
-                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId),
-                refreshTokenEntity.getToken()
-        );
     }
 
     @Override
@@ -148,7 +141,7 @@ public class AuthServiceImpl implements IAuthService {
         return UserResponse.builder()
                 .id(account.getId())
                 .studentId(studentId)
-                .username(fullName != null && !fullName.isBlank() ? fullName : account.getEmail()) // >>> ĐỔI
+                .username(fullName != null && !fullName.isBlank() ? fullName : account.getEmail())
                 .email(account.getEmail())
                 .role(role)
                 .createdAt(account.getCreateDate())

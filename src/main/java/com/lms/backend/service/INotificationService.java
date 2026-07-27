@@ -4,6 +4,7 @@ import com.lms.backend.dto.request.NotificationCreateRequest;
 import com.lms.backend.dto.response.NotificationResponse;
 
 import java.util.List;
+import java.util.Map;
 
 public interface INotificationService {
 
@@ -18,4 +19,10 @@ public interface INotificationService {
     void markAsRead(String id);
 
     void markAllAsRead(String studentId);
+
+    List<Map<String, Object>> getMyNotifications(String accountId);
+
+    void markAllAsReadByAccount(String accountId);
+
+    void markAsRead(String accountId, String type, String notificationDocId);
 }
