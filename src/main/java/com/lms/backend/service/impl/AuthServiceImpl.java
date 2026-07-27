@@ -29,7 +29,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import com.lms.backend.utils.OneSignalIdentityUtil;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
@@ -67,10 +67,16 @@ public class AuthServiceImpl implements IAuthService {
             studentId = null;
         }
 
+        AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId);
+        // BỔ SUNG: gắn hash để FE dùng cho OneSignal Identity Verification
+        tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
+
+        return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
         return new LoginResult(
                 new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId),
                 refreshTokenEntity.getToken()
         );
+
     }
 
     @Override
@@ -89,6 +95,11 @@ public class AuthServiceImpl implements IAuthService {
             studentId = null;
         }
 
+        AccessTokenResponse tokenResponse = new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId);
+        // BỔ SUNG
+        tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
+
+        return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
         return new LoginResult(
                 new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId),
                 refreshTokenEntity.getToken()
