@@ -18,7 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter; // 💡 Đảm bảo import đúng filter này
+import org.springframework.web.filter.CorsFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -54,6 +54,12 @@ public class SecurityConfig {
 
                         // API mở cửa tự do công khai (Không cần token)
                         .requestMatchers("/api/auth/login", "/api/auth/refresh").permitAll()
+
+                        // 💡 SockJS handshake (/ws/info, /ws/xhr, /ws/websocket...) không thể đính kèm
+                        // header Authorization như request HTTP thường => phải permitAll ở lớp HTTP.
+                        // Việc xác thực JWT thật sự cho kênh chat sẽ được xử lý riêng ở STOMP CONNECT
+                        // (xem StompAuthChannelInterceptor).
+                        .requestMatchers("/ws/**").permitAll()
 
                         // API bắt buộc phải ĐĂNG NHẬP THÀNH CÔNG (Có token hợp lệ)
                         .requestMatchers(
