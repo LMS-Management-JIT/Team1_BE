@@ -2,6 +2,7 @@ package com.lms.backend.mapper;
 
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.lms.backend.dto.request.StudentRequest;
+import com.lms.backend.dto.request.UpdateProfileRequest;
 import com.lms.backend.dto.response.StudentListResponse;
 import com.lms.backend.dto.response.StudentResponse;
 import com.lms.backend.entity.AccountEntity;
@@ -338,5 +339,12 @@ public class StudentMapper {
         return LocalDateTime.ofInstant(
                 date.toInstant(),
                 ZoneId.systemDefault());
+    }
+
+    public void updateProfileFromRequest(ProfileEntity profile, UpdateProfileRequest request) {
+        if (profile == null || request == null) return;
+        profile.setFullName(request.getFullName());
+        profile.setDayOfBirth(request.getDayOfBirth());
+        profile.setGender(request.getGender());
     }
 }

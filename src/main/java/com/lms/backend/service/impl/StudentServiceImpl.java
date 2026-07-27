@@ -2,6 +2,7 @@ package com.lms.backend.service.impl;
 
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.SetOptions;
+import com.lms.backend.dto.request.ChangePasswordRequest;
 import com.lms.backend.dto.request.StudentRequest;
 import com.lms.backend.dto.response.StudentResponse;
 import com.lms.backend.entity.*;
@@ -16,8 +17,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.lms.backend.dto.request.UpdateProfileRequest;
+import com.lms.backend.dto.response.ProfileResponse;
+import com.lms.backend.service.IRefreshTokenService;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 
@@ -32,6 +38,7 @@ public class StudentServiceImpl implements IStudentService {
     private final StudentMapper studentMapper;
     private final PasswordEncoder passwordEncoder;
     private final RoleRepository roleRepository;
+    private final IRefreshTokenService refreshTokenService;
 
     private <T> T executeWithCatch(Callable<T> task, String errorMessage) {
         try {
@@ -87,6 +94,20 @@ public class StudentServiceImpl implements IStudentService {
             return principalName;
         }
         throw new IllegalStateException("Authentication required");
+    }
+    private ProfileEntity getMyProfileEntity() {
+        String email = getCurrentUserEmail();
+
+        AccountEntity account = accountRepository.findByUsername(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
+
+        return executeWithCatch(() -> {
+            ProfileEntity profile = profileRepository.findByAccountId(account.getId());
+            if (profile == null || Boolean.TRUE.equals(profile.getDeleted())) {
+                throw new ResourceNotFoundException("Không tìm thấy hồ sơ cá nhân.");
+            }
+            return profile;
+        }, "Lỗi hệ thống khi lấy thông tin hồ sơ");
     }
 
     private void validateUpdateStudent(StudentRequest request, StudentEntity student, ProfileEntity profile, AccountEntity account) {
@@ -178,5 +199,77 @@ public class StudentServiceImpl implements IStudentService {
             // 3. Trả về đúng id của học viên (studentId)
             return student.getId();
         }, "Lỗi hệ thống khi tìm kiếm thông tin định danh học viên");
+    }
+
+    @Override
+    public ProfileResponse getMyProfile() {
+        return executeWithCatch(() -> {
+            ProfileEntity profile = getMyProfileEntity();
+            String email = getCurrentUserEmail();
+
+            ProfileResponse response = new ProfileResponse();
+            response.setId(profile.getId());
+            response.setFullName(profile.getFullName());
+            response.setDayOfBirth(profile.getDayOfBirth());
+            response.setGender(profile.getGender());
+            response.setEmail(email);
+            response.setPhoneNumber(profile.getPhoneNumber());
+            response.setAddress(profile.getAddress());
+            return response;
+        }, "Lỗi hệ thống khi lấy thông tin hồ sơ");
+    }
+
+    @Override
+    public String updateMyProfile(UpdateProfileRequest request) {
+        if (request.getDayOfBirth() != null && request.getDayOfBirth().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("Ngày sinh không được lớn hơn thời điểm hiện tại.");
+        }
+
+        String email = getCurrentUserEmail();
+        ProfileEntity profile = getMyProfileEntity();
+
+        return executeWithCatch(() -> {
+            profile.setFullName(request.getFullName());
+            profile.setDayOfBirth(request.getDayOfBirth());
+            profile.setGender(request.getGender());
+            profile.setUpdatedBy(email);
+            profile.setUpdateDate(LocalDateTime.now());
+
+            profileRepository.update(profile);
+            return "Cập nhật hồ sơ thành công!";
+        }, "Lỗi hệ thống khi cập nhật hồ sơ");
+    }
+
+    @Override
+    public void changeMyPassword(ChangePasswordRequest request) {
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new BadRequestException("Xác nhận mật khẩu không khớp.");
+        }
+        if (request.getOldPassword().equals(request.getNewPassword())) {
+            throw new BadRequestException("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+
+        String email = getCurrentUserEmail();
+        AccountEntity account = accountRepository.findByUsername(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), account.getPassword())) {
+            throw new BadRequestException("Mật khẩu hiện tại không đúng.");
+        }
+
+        executeWithCatch(() -> {
+            String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("password", encodedNewPassword);
+            updates.put("update_date", com.google.cloud.Timestamp.now());
+            updates.put("update_by", email);
+
+            accountRepository.update(account.getId(), updates);
+
+            refreshTokenService.revokeAllTokens(account);
+            return null;
+        }, "Lỗi hệ thống khi đổi mật khẩu");
     }
 }

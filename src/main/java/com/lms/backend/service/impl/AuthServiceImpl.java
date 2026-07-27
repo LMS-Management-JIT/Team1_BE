@@ -5,8 +5,10 @@ import com.lms.backend.dto.request.LoginRequest;
 import com.lms.backend.dto.LoginResult;
 import com.lms.backend.dto.response.UserResponse;
 import com.lms.backend.entity.AccountEntity;
+import com.lms.backend.entity.ProfileEntity;
 import com.lms.backend.entity.RefreshTokenEntity;
 import com.lms.backend.repository.AccountRepository;
+import com.lms.backend.repository.ProfileRepository;
 import com.lms.backend.repository.RoleRepository;
 import com.lms.backend.security.JwtUtil;
 import com.lms.backend.service.IAuthService;
@@ -36,6 +38,7 @@ public class AuthServiceImpl implements IAuthService {
     private long accessTokenTtlSeconds;
     private final RoleRepository roleRepository;
     private final AccountRepository accountRepository;
+    private final ProfileRepository profileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
@@ -69,6 +72,11 @@ public class AuthServiceImpl implements IAuthService {
         tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
 
         return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
+        return new LoginResult(
+                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, studentId),
+                refreshTokenEntity.getToken()
+        );
+
     }
 
     @Override
@@ -92,6 +100,10 @@ public class AuthServiceImpl implements IAuthService {
         tokenResponse.setOneSignalHash(OneSignalIdentityUtil.generateExternalIdHash(account.getId()));
 
         return new LoginResult(tokenResponse, refreshTokenEntity.getToken());
+        return new LoginResult(
+                new AccessTokenResponse(accessToken, accessTokenTtlSeconds, account.getEmail(), account.getRoleId(), studentId),
+                refreshTokenEntity.getToken()
+        );
     }
 
     @Override
@@ -116,7 +128,6 @@ public class AuthServiceImpl implements IAuthService {
                 .orElseThrow(() -> new IllegalStateException("Role not found"))
                 .getName();
 
-        // Tìm studentId cho hàm lấy thông tin user hiện tại
         String studentId = null;
         try {
             studentId = studentService.findStudentIdByAccountId(account.getId());
@@ -124,11 +135,20 @@ public class AuthServiceImpl implements IAuthService {
             studentId = null;
         }
 
-        // Gán studentId trực tiếp vào Builder của UserResponse
+        String fullName = null;
+        try {
+            ProfileEntity profile = profileRepository.findByAccountId(account.getId());
+            if (profile != null) {
+                fullName = profile.getFullName();
+            }
+        } catch (Exception e) {
+            fullName = null;
+        }
+
         return UserResponse.builder()
                 .id(account.getId())
                 .studentId(studentId)
-                .username(account.getEmail())
+                .username(fullName != null && !fullName.isBlank() ? fullName : account.getEmail()) // >>> ĐỔI
                 .email(account.getEmail())
                 .role(role)
                 .createdAt(account.getCreateDate())
