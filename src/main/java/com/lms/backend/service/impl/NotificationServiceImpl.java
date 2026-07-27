@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -19,11 +20,27 @@ public class NotificationServiceImpl implements INotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
 
+    public List<Map<String, Object>> getMyNotifications(String accountId) {
+        try {
+            return notificationRepository.getMyInbox(accountId);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi lấy thông báo: " + e.getMessage(), e);
+        }
+    }
+
+    public void markAsRead(String accountId, String type, String notificationDocId) {
+        try {
+            notificationRepository.markAsRead(accountId, type, notificationDocId);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi đánh dấu đã đọc: " + e.getMessage(), e);
+        }
+    }
+
+
     @Override
     public NotificationResponse create(NotificationCreateRequest request) {
-
         if (request == null || request.getStudentId() == null || request.getStudentId().isBlank()) {
-            // Không chặn luồng nghiệp vụ chính (cộng XP, chấm bài...) chỉ vì thiếu studentId để gửi thông báo
+            // Không chặn luồng nghiệp vụ chính chỉ vì thiếu studentId
             return null;
         }
 
@@ -47,11 +64,19 @@ public class NotificationServiceImpl implements INotificationService {
 
     @Override
     public void markAsRead(String id) {
-        notificationRepository.markAsRead(id);
+        try {
+            notificationRepository.markAsRead(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi đánh dấu đã đọc: " + e.getMessage(), e);
+        }
     }
 
     @Override
     public void markAllAsRead(String studentId) {
-        notificationRepository.markAllAsRead(studentId);
+        try {
+            notificationRepository.markAllAsRead(studentId);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi đánh dấu tất cả đã đọc: " + e.getMessage(), e);
+        }
     }
 }
