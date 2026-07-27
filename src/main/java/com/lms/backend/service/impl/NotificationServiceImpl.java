@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +19,9 @@ public class NotificationServiceImpl implements INotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
 
+    // --- LUỒNG THEO ACCOUNT (USER INBOX - MULTI SUB-COLLECTIONS) ---
+
+    @Override
     public List<Map<String, Object>> getMyNotifications(String accountId) {
         try {
             return notificationRepository.getMyInbox(accountId);
@@ -28,6 +30,7 @@ public class NotificationServiceImpl implements INotificationService {
         }
     }
 
+    @Override
     public void markAsRead(String accountId, String type, String notificationDocId) {
         try {
             notificationRepository.markAsRead(accountId, type, notificationDocId);
@@ -36,6 +39,16 @@ public class NotificationServiceImpl implements INotificationService {
         }
     }
 
+    @Override
+    public void markAllAsReadByAccount(String accountId) {
+        try {
+            notificationRepository.markAllAsReadByAccount(accountId);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi đánh dấu tất cả đã đọc theo account: " + e.getMessage(), e);
+        }
+    }
+
+    // --- LUỒNG THEO STUDENT (LEGACY / SINGLE COLLECTION) ---
 
     @Override
     public NotificationResponse create(NotificationCreateRequest request) {
@@ -54,7 +67,7 @@ public class NotificationServiceImpl implements INotificationService {
         return notificationRepository.findByStudentId(studentId, limit)
                 .stream()
                 .map(notificationMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList(); // JDK 16+ / JDK 21
     }
 
     @Override
