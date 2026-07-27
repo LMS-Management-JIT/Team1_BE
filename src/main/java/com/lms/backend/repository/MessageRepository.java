@@ -51,14 +51,19 @@ public class MessageRepository {
 
             List<MessageEntity> messages = new ArrayList<>();
 
+            // Chỉ lọc equality (conversationId) trên Firestore -> không cần composite index.
+            // Sắp xếp theo createdAt được làm ở tầng ứng dụng (Java) bên dưới.
             Query query = firestore()
                     .collection(COLLECTION_NAME)
-                    .whereEqualTo("conversationId", conversationId)
-                    .orderBy("createdAt", Query.Direction.ASCENDING);
+                    .whereEqualTo("conversationId", conversationId);
 
             for (DocumentSnapshot doc : query.get().get().getDocuments()) {
                 messages.add(firestoreMapper.fromDocument(doc));
             }
+
+            messages.sort(java.util.Comparator.comparing(
+                    MessageEntity::getCreatedAt,
+                    java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())));
 
             return messages;
 

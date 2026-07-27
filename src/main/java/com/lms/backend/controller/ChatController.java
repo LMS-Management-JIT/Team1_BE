@@ -42,6 +42,17 @@ public class ChatController {
         );
     }
 
+    // Danh sách TẤT CẢ giáo viên/học sinh có thể nhắn tin (kể cả chưa từng chat)
+    // Dùng cho khung "Tin nhắn" ở FE: ai chưa chat thì FE tự hiện "Hãy bắt đầu cuộc trò chuyện"
+    @GetMapping("/contacts")
+    public ResponseEntity<List<ConversationResponse>> getContacts(
+            @RequestParam String accountId) {
+
+        return ResponseEntity.ok(
+                conversationService.getContactsOfUser(accountId)
+        );
+    }
+
     // Lấy lịch sử tin nhắn trong 1 conversation
     @GetMapping("/conversations/{conversationId}/messages")
     public ResponseEntity<List<MessageResponse>> getMessages(
