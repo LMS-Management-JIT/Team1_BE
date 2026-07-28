@@ -28,5 +28,15 @@ public class ChatSocketController {
                 "/topic/chat/" + response.getConversationId(),
                 response
         );
+
+        // 🔔 Đẩy thêm 1 sự kiện "có tin nhắn mới" riêng cho người nhận (theo accountId),
+        // dùng để hiện toast/badge kể cả khi họ KHÔNG đang mở đúng cuộc trò chuyện này
+        // hoặc đang đóng hẳn khung chat. Không phụ thuộc Principal của Spring
+        // (vì Principal đang là email, còn client subscribe theo accountId) nên
+        // dùng luôn topic công khai riêng theo accountId cho đơn giản, an toàn.
+        messagingTemplate.convertAndSend(
+                "/topic/chat-notify/" + response.getReceiverId(),
+                response
+        );
     }
 }
