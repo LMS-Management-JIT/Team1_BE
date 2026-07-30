@@ -23,6 +23,11 @@ public class LessonFirestoreMapper {
         map.put("published", lesson.getPublished());
         map.put("content", lesson.getContent());
         map.put("video_url", lesson.getVideoUrl());
+        map.put("video_analysis_status", lesson.getVideoAnalysisStatus());
+        map.put("video_relevant", lesson.getVideoRelevant());
+        map.put("video_summary", lesson.getVideoSummary());
+        map.put("video_extracted_text", lesson.getVideoExtractedText());
+        map.put("video_analysis_reason", lesson.getVideoAnalysisReason());
         map.put("image_url", lesson.getImageUrl());
         map.put("duration", lesson.getDuration());
         map.put("description", lesson.getDescription());
@@ -49,6 +54,11 @@ public class LessonFirestoreMapper {
                 .published(doc.getBoolean("published"))
                 .content(doc.getString("content"))
                 .videoUrl(doc.getString("video_url"))
+                .videoAnalysisStatus(doc.getString("video_analysis_status"))
+                .videoRelevant(doc.getBoolean("video_relevant"))
+                .videoSummary(doc.getString("video_summary"))
+                .videoExtractedText(doc.getString("video_extracted_text"))
+                .videoAnalysisReason(doc.getString("video_analysis_reason"))
                 .imageUrl(doc.getString("image_url"))
                 .duration(duration == null ? null : duration.intValue())
                 .description(doc.getString("description"))
