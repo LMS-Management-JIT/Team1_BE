@@ -32,6 +32,21 @@ public class LessonEntity {
     @PropertyName("video_url")
     private String videoUrl;
 
+    @PropertyName("video_analysis_status")
+    private String videoAnalysisStatus;
+
+    @PropertyName("video_relevant")
+    private Boolean videoRelevant;
+
+    @PropertyName("video_summary")
+    private String videoSummary;
+
+    @PropertyName("video_extracted_text")
+    private String videoExtractedText;
+
+    @PropertyName("video_analysis_reason")
+    private String videoAnalysisReason;
+
     @PropertyName("image_url")
     private String imageUrl;
 
