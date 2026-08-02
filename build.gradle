@@ -48,6 +48,8 @@ dependencies {
 
     // Cloudinary SDK - lưu trữ file/ảnh/video bài nộp thực hành
     implementation 'com.cloudinary:cloudinary-http44:1.39.0'
+
+    implementation 'org.springframework.kafka:spring-kafka'
 }
 
 tasks.named('test') {

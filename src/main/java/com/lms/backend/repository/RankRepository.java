@@ -3,17 +3,17 @@ package com.lms.backend.repository;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.firestore.*;
 import com.google.firebase.cloud.FirestoreClient;
-import com.lms.backend.entity.NotificationEntity;       
-import com.lms.backend.entity.NotificationType;          
-import com.lms.backend.entity.ProfileEntity;              
+import com.lms.backend.entity.NotificationType;
+import com.lms.backend.entity.ProfileEntity;
 import com.lms.backend.entity.RankEntity;
-import com.lms.backend.entity.StudentEntity;              
-import com.lms.backend.mapper.NotificationMapper;         
+import com.lms.backend.entity.StudentEntity;
+// >>> THÊM MỚI — import cho NotificationEvent + NotificationEventProducer
+import com.lms.backend.event.NotificationEvent;
+import com.lms.backend.event.NotificationEventProducer;
 import com.lms.backend.mapper.RankMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;                           
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -23,12 +23,12 @@ import java.util.concurrent.ExecutionException;
 public class RankRepository {
 
     private static final String COLLECTION_NAME = "ranks";
-    private static final String NOTIFICATION_COLLECTION = "notifications";  
+
     private final RankMapper rankMapper;
-    private final NotificationMapper notificationMapper;
     private final StudentRepository studentRepository;
     private final ProfileRepository profileRepository;
     private final LessonRepository lessonRepository;
+    private final NotificationEventProducer notificationEventProducer;
 
     private Firestore firestore() {
         return FirestoreClient.getFirestore();
@@ -196,24 +196,16 @@ public class RankRepository {
 
     private void notifyXpEarned(String studentId, int xpEarned, long totalXp) {
         try {
-            NotificationEntity notification = NotificationEntity.builder()
+            notificationEventProducer.publish(NotificationEvent.builder()
                     .studentId(studentId)
                     .type(NotificationType.XP_EARNED)
                     .title("Bạn vừa nhận được +" + xpEarned + " XP!")
                     .message("Tổng điểm hiện tại: " + totalXp + " XP.")
-                    .refId(null)
-                    .isRead(false)
-                    .createdAt(LocalDateTime.now())
-                    .build();
-
-            firestore().collection(NOTIFICATION_COLLECTION)
-                    .document()
-                    .set(notificationMapper.toFirestoreMap(notification))
-                    .get();
+                    .build());
 
         } catch (Exception e) {
             // Không throw ra ngoài — mất thông báo không nghiêm trọng bằng mất điểm XP đã cộng
-            System.err.println("Không thể tạo thông báo XP_EARNED cho " + studentId + ": " + e.getMessage());
+            System.err.println("Không thể gửi sự kiện thông báo XP_EARNED cho " + studentId + ": " + e.getMessage());
         }
     }
 }
