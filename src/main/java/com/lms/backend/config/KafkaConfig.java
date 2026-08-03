@@ -1,6 +1,7 @@
 package com.lms.backend.config;
 
 import com.lms.backend.event.NotificationEvent;
+import com.lms.backend.event.UserActivityEvent;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -64,5 +65,11 @@ public class KafkaConfig {
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
         return factory;
+    }
+    @Bean
+    @SuppressWarnings({"unchecked", "rawtypes"}) // Ẩn cảnh báo ép kiểu
+    public KafkaTemplate<String, UserActivityEvent> userActivityKafkaTemplate(ProducerFactory producerFactory) {
+        // Nhận ProducerFactory dùng chung của hệ thống và ép kiểu để tạo ra Template chặt chẽ
+        return new KafkaTemplate<>(producerFactory);
     }
 }
