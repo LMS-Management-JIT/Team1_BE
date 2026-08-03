@@ -4,12 +4,12 @@ import com.lms.backend.dto.request.LessonProgressRequest;
 import com.lms.backend.dto.response.LessonProgressResponse;
 import com.lms.backend.entity.LessonEntity;
 import com.lms.backend.entity.LessonProgressEntity;
-import com.lms.backend.entity.NotificationEntity;
 import com.lms.backend.entity.NotificationType;
+import com.lms.backend.event.NotificationEvent;
+import com.lms.backend.event.NotificationEventProducer;
 import com.lms.backend.mapper.LessonProgressMapper;
 import com.lms.backend.repository.LessonProgressRepository;
 import com.lms.backend.repository.LessonRepository;
-import com.lms.backend.repository.NotificationRepository;
 import com.lms.backend.service.ILessonProgressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
     private final LessonProgressRepository lessonProgressRepository;
     private final LessonProgressMapper lessonProgressMapper;
     private final LessonRepository lessonRepository;
-    private final NotificationRepository notificationRepository;
+    private final NotificationEventProducer notificationEventProducer;
 
     @Override
     public LessonProgressResponse createLessonProgress(
@@ -149,20 +149,16 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
                 return;
             }
 
-            NotificationEntity notification = NotificationEntity.builder()
+            notificationEventProducer.publish(NotificationEvent.builder()
                     .studentId(studentId)
                     .type(NotificationType.LESSON_COMPLETED)
                     .title("Đã hoàn thành: " + lesson.getLessonName())
                     .message("Bạn vừa hoàn thành xong bài học này. Tiếp tục phát huy nhé!")
                     .refId(lessonId)
-                    .isRead(false)
-                    .createdAt(LocalDateTime.now())
-                    .build();
-
-            notificationRepository.save(notification);
+                    .build());
 
         } catch (Exception e) {
-            System.err.println("Không thể tạo thông báo LESSON_COMPLETED cho " + studentId + ": " + e.getMessage());
+            System.err.println("Không thể gửi sự kiện thông báo LESSON_COMPLETED cho " + studentId + ": " + e.getMessage());
         }
     }
 }

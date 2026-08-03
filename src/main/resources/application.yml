@@ -2,7 +2,7 @@ server:
   port: ${PORT:8080}
 
 firebase:
-  service-account-path: ${FIREBASE_SERVICE_ACCOUNT:classpath:serviceAccountKey.json}
+  service-account-path: ${FIREBASE_SERVICE_ACCOUNT}
 
 jwt:
   secret: ${JWT_SECRET:VGhpcyBpcyBhIHZlcnkgc2VjdXJlIHNlY3JldCBrZXkgZm9yIEpXVA}
@@ -17,7 +17,8 @@ spring:
     multipart:
       max-file-size: 20MB
       max-request-size: 20MB
-
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka:29092}
 cloudinary:
   cloud-name: dbijixtuk
   api-key: 431348946997551
