@@ -4,23 +4,20 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.firebase.cloud.FirestoreClient;
 import com.lms.backend.entity.AiUsageEntity;
-import com.lms.backend.entity.NotificationEntity;      
-import com.lms.backend.entity.NotificationType;          
-import com.lms.backend.mapper.NotificationMapper;         
+import com.lms.backend.entity.NotificationType;
+import com.lms.backend.event.NotificationEvent;
+import com.lms.backend.event.NotificationEventProducer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;                           
 
 @Repository
 @RequiredArgsConstructor
 public class AiUsageRepository {
 
     private static final String COLLECTION_NAME = "ai_usage";
-    private static final String NOTIFICATION_COLLECTION = "notifications";  
-
-    private final NotificationMapper notificationMapper;  
+    private final NotificationEventProducer notificationEventProducer;
 
     private Firestore firestore() {
         return FirestoreClient.getFirestore();
@@ -141,7 +138,7 @@ public class AiUsageRepository {
                     usage.setLastReset(today.toString());
                     save(usage);
 
-                    if (wasAtLimit) {                        
+                    if (wasAtLimit) {
                         notifyQuotaReset(userId, usage.getLimit());
                     }
                 }
@@ -185,27 +182,19 @@ public class AiUsageRepository {
             );
         }
     }
-    
+
     private void notifyQuotaReset(String userId, int dailyLimit) {
         try {
-            NotificationEntity notification = NotificationEntity.builder()
+            notificationEventProducer.publish(NotificationEvent.builder()
                     .studentId(userId)
                     .type(NotificationType.AI_QUOTA_RESET)
                     .title("Lượt hỏi AI đã được làm mới!")
                     .message("Bạn có thêm " + dailyLimit + " lượt hỏi AI trợ giảng cho hôm nay.")
-                    .refId(null)
-                    .isRead(false)
-                    .createdAt(LocalDateTime.now())
-                    .build();
-
-            firestore().collection(NOTIFICATION_COLLECTION)
-                    .document()
-                    .set(notificationMapper.toFirestoreMap(notification))
-                    .get();
+                    .build());
 
         } catch (Exception e) {
-            // Không throw ra ngoài — lỗi ghi thông báo không được phép làm hỏng luồng chat AI chính
-            System.err.println("Không thể tạo thông báo AI_QUOTA_RESET cho " + userId + ": " + e.getMessage());
+            // Không throw ra ngoài — lỗi gửi thông báo không được phép làm hỏng luồng chat AI chính
+            System.err.println("Không thể gửi sự kiện thông báo AI_QUOTA_RESET cho " + userId + ": " + e.getMessage());
         }
     }
 }
