@@ -6,6 +6,8 @@ import com.lms.backend.entity.LessonEntity;
 import com.lms.backend.entity.LessonProgressEntity;
 import com.lms.backend.entity.NotificationEntity;
 import com.lms.backend.entity.NotificationType;
+import com.lms.backend.kafka.LessonEventProducer;
+import com.lms.backend.kafka.event.LessonCompletedEvent;
 import com.lms.backend.mapper.LessonProgressMapper;
 import com.lms.backend.repository.LessonProgressRepository;
 import com.lms.backend.repository.LessonRepository;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,6 +29,7 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
     private final LessonProgressMapper lessonProgressMapper;
     private final LessonRepository lessonRepository;
     private final NotificationRepository notificationRepository;
+    private final LessonEventProducer lessonEventProducer;
 
     @Override
     public LessonProgressResponse createLessonProgress(
@@ -43,6 +47,7 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
 
         if (Boolean.TRUE.equals(request.getCompleted())) {
             notifyLessonCompleted(saved.getStudentId(), saved.getLessonId());
+            publishLessonCompleted(saved);
         }
 
         return lessonProgressMapper.toResponse(saved);
@@ -121,6 +126,7 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
 
         if (isFirstTimeCompleted) {
             notifyLessonCompleted(updated.getStudentId(), updated.getLessonId());
+            publishLessonCompleted(updated);
         }
 
         return lessonProgressMapper.toResponse(updated);
@@ -130,6 +136,17 @@ public class LessonProgressServiceImpl implements ILessonProgressService {
     public void deleteLessonProgress(String progressId) {
 
         lessonProgressRepository.deleteById(progressId);
+    }
+
+    private void publishLessonCompleted(LessonProgressEntity progress) {
+        LessonCompletedEvent event = new LessonCompletedEvent(
+                UUID.randomUUID().toString(),
+                progress.getStudentId(),
+                progress.getLessonId(),
+                progress.getCompletedAt()
+        );
+
+        lessonEventProducer.sendLessonCompleted(event);
     }
 
     private void notifyLessonCompleted(String studentId, String lessonId) {
