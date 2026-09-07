@@ -1,0 +1,35 @@
+server:
+  port: ${PORT:8080}
+
+firebase:
+  service-account-path: ${FIREBASE_SERVICE_ACCOUNT}
+
+jwt:
+  secret: ${JWT_SECRET:VGhpcyBpcyBhIHZlcnkgc2VjdXJlIHNlY3JldCBrZXkgZm9yIEpXVA}
+  expiration: ${JWT_EXPIRATION:36000000}
+
+spring:
+  application:
+    name: backend
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka:29092}
+cloudinary:
+  cloud-name: dbijixtuk
+  api-key: 431348946997551
+  api-secret: T6X6_6VyVCRqBiHSkNrngZwqkgY
+
+groq:
+  api:
+    key: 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
+    url: https://api.groq.com/openai/v1/chat/completions
+  model: llama-3.1-8b-instant
+
+onesignal:
+  app-id: ${ONESIGNAL_APP_ID:919a378c-ae46-4a1d-b781-f646ee5133fb}
+  api-key: ${ONESIGNAL_REST_API_KEY:os_v2_app_sgndpdfoizfb3n4b6zdo4ujt7oyxcmigflfem2fsz2sjhmqeimahpsk7t4mcqoovfnvrgyu5lorfm37uewjf3xl4s5otl4557qdhvli}

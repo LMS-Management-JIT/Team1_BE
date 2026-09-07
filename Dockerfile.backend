@@ -1,0 +1,9 @@
+FROM gradle:9.5.1-jdk21
+
+WORKDIR /app
+
+COPY . .
+
+EXPOSE 8080
+
+CMD ["./gradlew", "bootRun"]
